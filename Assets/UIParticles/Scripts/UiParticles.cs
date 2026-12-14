@@ -102,6 +102,21 @@ namespace UiParticles
 		readonly Vector2[] m_QuadUvs = new Vector2[4];
 		float meshDelay;
 		bool meshLive;
+		CachedQuad[] cachedQuads;
+		int cachedQuadCount;
+		bool cachedQuadsInWorld;
+		bool cacheInvalid = true;
+		Vector3 bakedPosition;
+		Quaternion bakedRotation;
+		Vector3 bakedScale;
+		bool bakedPoseValid;
+
+		struct CachedQuad
+		{
+			public Vector3 c0, c1, c2, c3;
+			public Color32 color;
+			public Vector2 uv0, uv1, uv2, uv3;
+		}
 
 		static readonly Vector2 UvBottomLeft = new Vector2(0f, 0f);
 		static readonly Vector2 UvTopLeft = new Vector2(0f, 1f);
@@ -138,7 +153,13 @@ namespace UiParticles
 				base.OnPopulateMesh (toFill);
 				return;
 			}
-			GenerateParticlesBillboards (toFill);
+
+			bool world = ParticleSystem.main.simulationSpace == ParticleSystemSimulationSpace.World;
+			if (cacheInvalid || cachedQuadsInWorld != world)
+				RebuildQuadCache(world);
+
+			WriteCachedQuads(toFill, world);
+			RememberPose();
 		}
 		
 		protected virtual void Update ()
@@ -158,6 +179,7 @@ namespace UiParticles
 				if (meshLive)
 				{
 					meshLive = false;
+					cacheInvalid = true;
 					SetVerticesDirty();
 				}
 
@@ -169,16 +191,57 @@ namespace UiParticles
 				return;
 
 			int alive = ParticleSystem.particleCount;
-			if (alive > 64)
+			bool refresh = alive <= 64 || cacheInvalid;
+			if (!refresh)
 			{
 				meshDelay += Time.deltaTime;
-				if (meshDelay < 0.04f)
-					return;
-
-				meshDelay = 0f;
+				refresh = meshDelay >= 0.04f;
+				if (refresh)
+					meshDelay = 0f;
 			}
 
+			if (!refresh)
+				return;
+
+			cacheInvalid = true;
 			SetVerticesDirty();
+		}
+
+		// World quads are stored in world space and copied into this RectTransform.
+		// The copy has to be refreshed after the emitter moves, or already-emitted particles slide with the finger.
+		protected virtual void LateUpdate()
+		{
+			if (!meshLive || cachedQuadCount == 0 || ParticleSystem == null)
+				return;
+			if (canvasRenderer != null && canvasRenderer.cull)
+				return;
+			if (!cachedQuadsInWorld)
+				return;
+			if (!EmitterMoved())
+				return;
+
+			SetVerticesDirty();
+		}
+
+		bool EmitterMoved()
+		{
+			if (!bakedPoseValid)
+				return true;
+
+			var t = rectTransform;
+			if ((t.position - bakedPosition).sqrMagnitude > 0.000001f)
+				return true;
+			if (Quaternion.Dot(t.rotation, bakedRotation) < 0.999999f)
+				return true;
+			return (t.lossyScale - bakedScale).sqrMagnitude > 0.000001f;
+		}
+
+		void RememberPose()
+		{
+			bakedPosition = rectTransform.position;
+			bakedRotation = rectTransform.rotation;
+			bakedScale = rectTransform.lossyScale;
+			bakedPoseValid = true;
 		}
 			
 
@@ -188,67 +251,102 @@ namespace UiParticles
 				m_Particles = new ParticleSystem.Particle[ParticleSystem.main.maxParticles];
 		}
 
-		private void GenerateParticlesBillboards (VertexHelper vh)
+		void RebuildQuadCache(bool world)
 		{
-			InitParticlesBuffer ();
-			int numParticlesAlive = ParticleSystem.GetParticles (m_Particles);
+			InitParticlesBuffer();
+			int alive = ParticleSystem.GetParticles(m_Particles);
 			bool sheet = ParticleSystem.textureSheetAnimation.enabled;
-			bool world = ParticleSystem.main.simulationSpace == ParticleSystemSimulationSpace.World;
 			if (!sheet)
 				EvaluateQuadUVs(m_QuadUvs);
 
-			vh.Clear ();
+			if (alive > 0 && (cachedQuads == null || cachedQuads.Length < alive))
+				cachedQuads = new CachedQuad[Mathf.Max(alive, ParticleSystem.main.maxParticles)];
 
-			for (int i = 0; i < numParticlesAlive; i++) {
-				DrawParticleBillboard (m_Particles [i], vh, sheet, world);
-			}
+			cachedQuadCount = alive;
+			cachedQuadsInWorld = world;
+			for (int i = 0; i < alive; i++)
+				cachedQuads[i] = BuildQuad(m_Particles[i], sheet, world);
+
+			cacheInvalid = false;
 		}
 
-		private void DrawParticleBillboard (ParticleSystem.Particle particle, VertexHelper vh, bool sheet, bool world)
+		CachedQuad BuildQuad(ParticleSystem.Particle particle, bool sheet, bool world)
 		{
-			var center =  particle.position; 
-			var rotation = Quaternion.Euler (particle.rotation3D);
+			var center = particle.position;
+			var rotation = Quaternion.Euler(particle.rotation3D);
 
-		    
 			if (world)
-			{
-				center = rectTransform.InverseTransformPoint (center);
-			}
+				center = rectTransform.InverseTransformPoint(center);
 
 			float timeAlive = particle.startLifetime - particle.remainingLifetime;
 			float globalTimeAlive = timeAlive / particle.startLifetime;
+			Vector3 size3D = particle.GetCurrentSize3D(ParticleSystem);
 
-			Vector3 size3D = particle.GetCurrentSize3D (ParticleSystem);
-			
-			if(m_RenderMode == UiParticleRenderMode.StreachedBillboard)
-			{
-				GetStrechedBillboardsSizeAndRotation(particle,globalTimeAlive,ref size3D, out rotation);
-			}
+			if (m_RenderMode == UiParticleRenderMode.StreachedBillboard)
+				GetStrechedBillboardsSizeAndRotation(particle, globalTimeAlive, ref size3D, out rotation);
 
-			var leftTop = new Vector3 (-size3D.x * 0.5f, size3D.y * 0.5f);
-			var rightTop = new Vector3 (size3D.x * 0.5f, size3D.y * 0.5f);
-			var rightBottom = new Vector3 (size3D.x * 0.5f, -size3D.y * 0.5f);
-			var leftBottom = new Vector3 (-size3D.x * 0.5f, -size3D.y * 0.5f);
-
+			var leftTop = new Vector3(-size3D.x * 0.5f, size3D.y * 0.5f);
+			var rightTop = new Vector3(size3D.x * 0.5f, size3D.y * 0.5f);
+			var rightBottom = new Vector3(size3D.x * 0.5f, -size3D.y * 0.5f);
+			var leftBottom = new Vector3(-size3D.x * 0.5f, -size3D.y * 0.5f);
 
 			leftTop = rotation * leftTop + center;
 			rightTop = rotation * rightTop + center;
 			rightBottom = rotation * rightBottom + center;
 			leftBottom = rotation * leftBottom + center;
 
-			Color32 color32 = particle.GetCurrentColor (ParticleSystem);
-			var i = vh.currentVertCount;
+			if (world)
+			{
+				leftBottom = rectTransform.TransformPoint(leftBottom);
+				leftTop = rectTransform.TransformPoint(leftTop);
+				rightTop = rectTransform.TransformPoint(rightTop);
+				rightBottom = rectTransform.TransformPoint(rightBottom);
+			}
 
 			if (sheet)
 				EvaluateTexturesheetUVs(particle, timeAlive, m_QuadUvs);
 
-			vh.AddVert (leftBottom, color32, m_QuadUvs [0]);
-			vh.AddVert (leftTop, color32, m_QuadUvs [1]);
-			vh.AddVert (rightTop, color32, m_QuadUvs [2]);
-			vh.AddVert (rightBottom, color32, m_QuadUvs [3]);
+			return new CachedQuad
+			{
+				c0 = leftBottom,
+				c1 = leftTop,
+				c2 = rightTop,
+				c3 = rightBottom,
+				color = particle.GetCurrentColor(ParticleSystem),
+				uv0 = m_QuadUvs[0],
+				uv1 = m_QuadUvs[1],
+				uv2 = m_QuadUvs[2],
+				uv3 = m_QuadUvs[3]
+			};
+		}
 
-			vh.AddTriangle (i, i + 1, i + 2);
-			vh.AddTriangle (i + 2, i + 3, i);
+		void WriteCachedQuads(VertexHelper vh, bool world)
+		{
+			vh.Clear();
+			Matrix4x4 worldToLocal = world ? rectTransform.worldToLocalMatrix : Matrix4x4.identity;
+			for (int i = 0; i < cachedQuadCount; i++)
+			{
+				CachedQuad quad = cachedQuads[i];
+				Vector3 v0 = quad.c0;
+				Vector3 v1 = quad.c1;
+				Vector3 v2 = quad.c2;
+				Vector3 v3 = quad.c3;
+				if (world)
+				{
+					v0 = worldToLocal.MultiplyPoint3x4(v0);
+					v1 = worldToLocal.MultiplyPoint3x4(v1);
+					v2 = worldToLocal.MultiplyPoint3x4(v2);
+					v3 = worldToLocal.MultiplyPoint3x4(v3);
+				}
+
+				int vertex = vh.currentVertCount;
+				vh.AddVert(v0, quad.color, quad.uv0);
+				vh.AddVert(v1, quad.color, quad.uv1);
+				vh.AddVert(v2, quad.color, quad.uv2);
+				vh.AddVert(v3, quad.color, quad.uv3);
+				vh.AddTriangle(vertex, vertex + 1, vertex + 2);
+				vh.AddTriangle(vertex + 2, vertex + 3, vertex);
+			}
 		}
 		
 
