@@ -2,45 +2,81 @@ using UnityEngine;
 
 public class CurrencyEffect : Move
 {
-    private ParticleSystem system;
+    static readonly ParticleSystem.Particle[] particles = new ParticleSystem.Particle[1000];
+
+    ParticleSystem system;
+    Collider2D playerCollider;
 
     public float seconds;
     public float startSeconds;
+    public bool pooled;
 
-    private void Start()
+    void OnEnable()
     {
-        target = GameObject.FindGameObjectWithTag("Player");
+        seconds = 0f;
+        if (system == null)
+        {
+            system = GetComponent<ParticleSystem>();
+        }
+
+        if (target == null)
+        {
+            target = GameObject.FindGameObjectWithTag("Player");
+        }
+
+        if (target != null && playerCollider == null)
+        {
+            playerCollider = target.GetComponent<Collider2D>();
+        }
     }
 
-    private static ParticleSystem.Particle[] particles = new ParticleSystem.Particle[1000];
-
-    [System.Obsolete]
     void Update()
     {
-        if (system == null) system = GetComponent<ParticleSystem>();
-
-        var count = system.GetParticles(particles);
-        seconds += Time.deltaTime;
-
-        if(seconds > startSeconds)
+        if (system == null || target == null)
         {
-            for (int i = 0; i < count; i++)
+            return;
+        }
+
+        seconds += Time.deltaTime;
+        if (seconds <= startSeconds)
+        {
+            return;
+        }
+
+        int count = system.GetParticles(particles);
+        if (count == 0)
+        {
+            Finish();
+            return;
+        }
+
+        Vector3 goal = playerCollider != null ? playerCollider.bounds.center : target.transform.position;
+        float step = moveSpeed * Time.deltaTime;
+        for (int i = 0; i < count; i++)
+        {
+            ParticleSystem.Particle particle = particles[i];
+            particle.velocity = Vector3.zero;
+            particle.position = Vector3.Lerp(particle.position, goal, step);
+            if ((particle.position - goal).sqrMagnitude <= 1f)
             {
-                var particle = particles[i];
-
-                particle.velocity = new Vector3(0,0,0);
-
-                particle.position = Vector3.Lerp(particle.position, target.GetComponent<Collider2D>().bounds.center, moveSpeed * Time.deltaTime);
-
-                particles[i] = particle;
-                if (Vector3.Distance(target.GetComponent<Collider2D>().bounds.center, particle.position) <= 1)
-                {
-                    particle.startLifetime = 0;
-                    particles[i] = particle;
-                }
+                particle.remainingLifetime = 0f;
             }
 
-            system.SetParticles(particles, count);
+            particles[i] = particle;
         }
+
+        system.SetParticles(particles, count);
+    }
+
+    void Finish()
+    {
+        if (!pooled)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        system.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+        gameObject.SetActive(false);
     }
 }

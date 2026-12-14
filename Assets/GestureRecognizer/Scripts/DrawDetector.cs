@@ -38,6 +38,7 @@ namespace GestureRecognizer {
 		public bool fixedArea = false;
 
 		public GestureData data = new GestureData();
+		public bool IsDrawing { get; private set; }
 
 		[System.Serializable]
 		public class ResultEvent : UnityEvent<RecognitionResult> {}
@@ -98,6 +99,7 @@ namespace GestureRecognizer {
 		}
 
 		public void OnBeginDrag (PointerEventData eventData) {
+			IsDrawing = true;
 
 			if (data.lines.Count >= maxLines)
 			{
@@ -122,6 +124,12 @@ namespace GestureRecognizer {
 		}
 
 		public void OnDrag (PointerEventData eventData) {
+			IsDrawing = true;
+			if (data.lines.Count == 0)
+			{
+				data.lines.Add(new GestureLine());
+			}
+
 			var fixedPos = FixedPosition (eventData.position);
 			if (data.LastLine.points.Count == 0 || data.LastLine.points.Last () != fixedPos) {
 				data.LastLine.points.Add (fixedPos);
@@ -135,6 +143,11 @@ namespace GestureRecognizer {
 		}
 
 		IEnumerator OnEndDragCoroutine(PointerEventData eventData){
+			if (data.lines.Count == 0)
+			{
+				IsDrawing = false;
+				yield break;
+			}
 
 			data.LastLine.points.Add (FixedPosition(eventData.position));
 			UpdateLines ();
@@ -181,6 +194,7 @@ namespace GestureRecognizer {
 				}
 			}
 
+			IsDrawing = false;
 			yield return null;
 		}
 	}

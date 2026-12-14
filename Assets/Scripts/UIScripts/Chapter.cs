@@ -1,7 +1,9 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class Chapter : MonoBehaviour
+public class Chapter : MonoBehaviour, IPointerClickHandler
 {
     [SerializeField] private AudioSource audioSource;
 
@@ -18,6 +20,12 @@ public class Chapter : MonoBehaviour
 
     [SerializeField] private UnlockSystem unlockSystem;
     [SerializeField] private Pause pause;
+
+    Button backdrop;
+    bool closing;
+    bool requireSkillPoint;
+    bool ignoreHeldPointer;
+    readonly List<RaycastResult> pointerHits = new List<RaycastResult>();
 
     public Button BookButton
     {
@@ -36,14 +44,13 @@ public class Chapter : MonoBehaviour
 
         if (filter == "")
         {
-            if(bookmarks.ChapterText.text == "Items" || bookmarks.ChapterText.text == "Предметы")
+            string englishTitle = ChapterEnglishTitle(ChapterObject);
+            if (englishTitle == "Items")
             {
                 filterBookmarksItem.gameObject.SetActive(true);
                 filterBookmarks.gameObject.SetActive(false);
             }
-            else if (bookmarks.ChapterText.text == "Achievements" || bookmarks.ChapterText.text == "Settings" || 
-                     bookmarks.ChapterText.text == "Достижения" || bookmarks.ChapterText.text == "Настройки" ||
-                     bookmarks.ChapterText.text == "Credits" || bookmarks.ChapterText.text == "Благодарности")
+            else if (englishTitle == "Achievements" || englishTitle == "Settings" || englishTitle == "Credits")
             {
                 filterBookmarksItem.gameObject.SetActive(false);
                 filterBookmarks.gameObject.SetActive(false);
@@ -292,8 +299,84 @@ public class Chapter : MonoBehaviour
         }
     }
 
+    void Update()
+    {
+        if (!isActiveAndEnabled || closing || EventSystem.current == null)
+        {
+            return;
+        }
+
+        if (ignoreHeldPointer)
+        {
+            if (!Input.GetMouseButton(0))
+            {
+                ignoreHeldPointer = false;
+            }
+
+            return;
+        }
+
+        if (!Input.GetMouseButtonDown(0) || OverBookControl())
+        {
+            return;
+        }
+
+        CloseFromOutside();
+    }
+
+    bool OverBookControl()
+    {
+        PointerEventData pointer = new PointerEventData(EventSystem.current);
+        pointer.position = Input.mousePosition;
+        pointerHits.Clear();
+        EventSystem.current.RaycastAll(pointer, pointerHits);
+
+        for (int i = 0; i < pointerHits.Count; i++)
+        {
+            Button button = pointerHits[i].gameObject.GetComponentInParent<Button>();
+            if (button != null && button != backdrop && button.interactable)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        CloseFromOutside();
+    }
+
+    public void RequireSkillPoint()
+    {
+        requireSkillPoint = true;
+        ignoreHeldPointer = Input.GetMouseButton(0);
+    }
+
+    public void SkillPointSpent()
+    {
+        requireSkillPoint = false;
+        ignoreHeldPointer = false;
+    }
+
+    public void CloseFromOutside()
+    {
+        if (!gameObject.activeInHierarchy || closing || ignoreHeldPointer || requireSkillPoint || SkillPointPending())
+        {
+            return;
+        }
+
+        Open_Close_Book();
+    }
+
     public void Open_Close_Book()
     {
+        if (closing)
+        {
+            return;
+        }
+
         bookButton.interactable = false;
         bookmarks.gameObject.SetActive(false);
         filterBookmarks.gameObject.SetActive(false);
@@ -304,6 +387,7 @@ public class Chapter : MonoBehaviour
 
         if (gameObject.activeInHierarchy)
         {
+            closing = true;
             FindObjectOfType<Tutorial>().CompleteTutorial(3);
 
             audioSource.clip = closeBookClip;
@@ -315,12 +399,76 @@ public class Chapter : MonoBehaviour
         else
         {
             pause.PauseGame(true);
+            ShowBackdrop();
 
             gameObject.SetActive(true);
 
             audioSource.clip = openBookClip;
             audioSource.Play();
         }
+    }
+
+    bool SkillPointPending()
+    {
+        Icon icon = transform.GetChild(0).GetChild(0).GetChild(0).GetComponent<Icon>();
+        return icon != null && icon.IconInfo.AddPointButton.gameObject.activeInHierarchy;
+    }
+
+    void ShowBackdrop()
+    {
+        if (backdrop == null)
+        {
+            GameObject blocker = new GameObject("BookBackdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            blocker.transform.SetParent(transform.parent, false);
+
+            RectTransform rect = blocker.GetComponent<RectTransform>();
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            Image image = blocker.GetComponent<Image>();
+            image.color = new Color(0f, 0f, 0f, 0f);
+            image.raycastTarget = true;
+
+            backdrop = blocker.GetComponent<Button>();
+            backdrop.transition = Selectable.Transition.None;
+            backdrop.onClick.AddListener(CloseFromOutside);
+        }
+
+        transform.parent.SetAsLastSibling();
+        backdrop.transform.SetSiblingIndex(transform.GetSiblingIndex());
+        transform.SetAsLastSibling();
+        backdrop.gameObject.SetActive(true);
+    }
+
+    string openEnglishTitle;
+
+    public void SetEnglishTitle(string title)
+    {
+        openEnglishTitle = title ?? "";
+    }
+
+    string ChapterEnglishTitle(GameObject chapterObject)
+    {
+        if (!string.IsNullOrEmpty(openEnglishTitle))
+        {
+            return openEnglishTitle;
+        }
+
+        if (bookmarks != null && bookmarks.BookmarksMass != null && chapterObject != null)
+        {
+            Bookmark[] marks = bookmarks.BookmarksMass;
+            for (int i = 0; i < marks.Length; i++)
+            {
+                if (marks[i] != null && marks[i].chapterObject == chapterObject && !string.IsNullOrEmpty(marks[i].englishChapterText))
+                {
+                    return marks[i].englishChapterText;
+                }
+            }
+        }
+
+        return bookmarks != null && bookmarks.ChapterText != null ? bookmarks.ChapterText.text : "";
     }
 
     public void OpenBook()
@@ -343,6 +491,12 @@ public class Chapter : MonoBehaviour
     }
     public void CloseBook()
     {
+        closing = false;
+        if (backdrop != null)
+        {
+            backdrop.gameObject.SetActive(false);
+        }
+
         pause.PauseGame(false);
 
         bookButton.interactable = true;

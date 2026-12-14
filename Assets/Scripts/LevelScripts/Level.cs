@@ -17,6 +17,8 @@ public class Level : MonoBehaviour
     public bool select;
 
     private UnlockSystem unlockSystem;
+    private Language shownLanguage;
+    private bool difficultyLabelReady;
 
     private void Start()
     {
@@ -44,8 +46,21 @@ public class Level : MonoBehaviour
         }
     }
 
+    public void BeginFromSave(CompanyManager manager)
+    {
+        companyManager = manager;
+        StartLevel();
+    }
+
     public void StartLevel()
     {
+        if (companyManager == null)
+        {
+            companyManager = FindObjectOfType<CompanyManager>();
+        }
+
+        RunCheckpoint.SaveMission(companyManager, this);
+
         companyManager.CloseScrolls();
 
         FindObjectOfType<Tutorial>().CompleteTutorial(2);
@@ -97,28 +112,41 @@ public class Level : MonoBehaviour
 
     private void Update()
     {
-        if (unlockSystem.languageManager.currentLanguage == Language.English)
+        Language current = unlockSystem.languageManager.currentLanguage;
+        if (difficultyLabelReady && current == shownLanguage)
         {
-            difficultyText.text = "(" + difficulty + ")";
+            return;
         }
-        else if (unlockSystem.languageManager.currentLanguage == Language.Russian)
+
+        difficultyLabelReady = true;
+        shownLanguage = current;
+
+        difficultyText.text = "(" + LocalizedDifficulty(current) + ")";
+        LocalizationFont.Apply(difficultyText, current);
+    }
+
+    string LocalizedDifficulty(Language language)
+    {
+        if (difficulty == "Easy")
         {
-            if (difficulty == "Easy")
-            {
-                difficultyText.text = "(Легко)";
-            }
-            else if (difficulty == "Normal")
-            {
-                difficultyText.text = "(Нормально)";
-            }
-            else if (difficulty == "Hard")
-            {
-                difficultyText.text = "(Сложно)";
-            }
-            else if (difficulty == "Boss")
-            {
-                difficultyText.text = "(Босс)";
-            }
+            return Localization.Text(language, "Easy", "Легко");
         }
+
+        if (difficulty == "Normal")
+        {
+            return Localization.Text(language, "Normal", "Нормально");
+        }
+
+        if (difficulty == "Hard")
+        {
+            return Localization.Text(language, "Hard", "Сложно");
+        }
+
+        if (difficulty == "Boss")
+        {
+            return Localization.Text(language, "Boss", "Босс");
+        }
+
+        return difficulty;
     }
 }

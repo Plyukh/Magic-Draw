@@ -46,15 +46,12 @@ public class Replicas : MonoBehaviour
             }
         }
 
-        if (unlockSystem.languageManager.currentLanguage == Language.English)
-        {
-            currentReplic = enReplicas[currentReplicIndex];
-        }
-        else if (unlockSystem.languageManager.currentLanguage == Language.Russian)
-        {
-            currentReplic = rusReplicas[currentReplicIndex];
-        }
+        Language replicaLanguage = unlockSystem.languageManager.currentLanguage;
+        string russianReplica = rusReplicas != null && currentReplicIndex < rusReplicas.Length ? rusReplicas[currentReplicIndex] : null;
+        string englishReplica = enReplicas != null && currentReplicIndex < enReplicas.Length ? enReplicas[currentReplicIndex] : "";
+        currentReplic = Localization.Text(replicaLanguage, englishReplica, russianReplica);
         text.text = currentReplic;
+        LocalizationFont.Apply(text, replicaLanguage);
     }
 
     IEnumerator NewReplica()

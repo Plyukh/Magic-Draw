@@ -13,6 +13,11 @@ public class ScrollAnimations : MonoBehaviour
 
     public void OpenScroll()
     {
+        if (companyManager == null)
+        {
+            companyManager = transform.parent.GetComponent<CompanyManager>();
+        }
+
         gameObject.transform.GetChild(0).gameObject.SetActive(false);
         companyManager.ShowCompanies();
     }
@@ -27,7 +32,20 @@ public class ScrollAnimations : MonoBehaviour
 
     public void CloseScrollAnimation()
     {
-        animator.SetTrigger("Close Scroll");
+        if (!isActiveAndEnabled)
+        {
+            return;
+        }
+
+        if (animator == null)
+        {
+            animator = GetComponent<Animator>();
+        }
+
+        if (animator != null)
+        {
+            animator.SetTrigger("Close Scroll");
+        }
     }
 
     public void HideScroll()

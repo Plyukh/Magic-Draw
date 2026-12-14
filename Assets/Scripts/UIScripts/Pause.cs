@@ -13,21 +13,45 @@ public class Pause : MonoBehaviour
 
     public void PauseGame(bool pause)
     {
-        location.Pause = pause;
-
-        casting.Pause = pause;
-
-        foreach (var item in enemies)
+        if (location != null)
         {
-            item.Pause = pause;
+            location.Pause = pause;
         }
-        foreach (var item in spawners)
+
+        if (casting != null)
         {
-            item.Pause = pause;
+            casting.Pause = pause;
         }
-        foreach (var item in spells)
+
+        for (int i = enemies.Count - 1; i >= 0; i--)
         {
-            item.Pause = pause;
+            if (enemies[i] == null)
+            {
+                enemies.RemoveAt(i);
+                continue;
+            }
+
+            enemies[i].Pause = pause;
+        }
+        for (int i = spawners.Count - 1; i >= 0; i--)
+        {
+            if (spawners[i] == null)
+            {
+                spawners.RemoveAt(i);
+                continue;
+            }
+
+            spawners[i].Pause = pause;
+        }
+        for (int i = spells.Count - 1; i >= 0; i--)
+        {
+            if (spells[i] == null)
+            {
+                spells.RemoveAt(i);
+                continue;
+            }
+
+            spells[i].Pause = pause;
         }
     }
 

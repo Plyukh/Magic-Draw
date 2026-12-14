@@ -24,20 +24,13 @@ public class SpellManager : MonoBehaviour
     {
         for (int i = 0; i < currentSpells.Length; i++)
         {
-            if (spellIcons[i].GetComponent<Image>().fillAmount != 1)
+            if (spellIcons[i].fillAmount != 1)
             {
-                spellIcons[i].GetComponent<Image>().fillAmount += 1 / cooldown * Time.deltaTime;
+                spellIcons[i].fillAmount += 1 / cooldown * Time.deltaTime;
             }
         }
 
-        if(FindObjectsOfType<Enemy>().Length == 0)
-        {
-            seeEnemy = false;
-        }
-        else if(FindObjectsOfType<Enemy>().Length > 0)
-        {
-            seeEnemy = true;
-        }
+        seeEnemy = Enemy.ActiveCount > 0;
     }
 
     public void CastingSpell(string id, string Direction)
@@ -66,18 +59,18 @@ public class SpellManager : MonoBehaviour
 
                                 for (int j = 0; j < spellIcons.Length; j++)
                                 {
-                                    spellIcons[j].GetComponent<Image>().fillAmount = 0; //Cooldown off!
+                                    spellIcons[j].fillAmount = 0; //Cooldown off!
                                 }
 
                                 break;
                             }
-                            else if (spellIcons[i].GetComponent<Image>().fillAmount == 1)
+                            else if (spellIcons[i].fillAmount == 1)
                             {
                                 SpawnSpell(currentSpells[i], Direction);
 
                                 for (int j = 0; j < spellIcons.Length; j++)
                                 {
-                                    spellIcons[j].GetComponent<Image>().fillAmount = 0; //Cooldown off!
+                                    spellIcons[j].fillAmount = 0; //Cooldown off!
                                 }
 
                                 break;

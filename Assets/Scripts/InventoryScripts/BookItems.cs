@@ -43,24 +43,26 @@ public class BookItems : Item
     private void MassCast(SpellManager Spell_Manager, Spell spell, string id)
     {
         int enemiesLength = 0;
+        Enemy[] alive = FindObjectsOfType<Enemy>();
+        int tagged = GameObject.FindGameObjectsWithTag("RightEnemy").Length + GameObject.FindGameObjectsWithTag("LeftEnemy").Length;
 
-        for (int i = 0; i < GameObject.FindGameObjectsWithTag("RightEnemy").Length + GameObject.FindGameObjectsWithTag("LeftEnemy").Length; i++)
+        for (int i = 0; i < tagged; i++)
         {
-            if (!FindObjectsOfType<Enemy>()[i].Fly && FindObjectsOfType<Enemy>()[i].tag == "RightEnemy" || FindObjectsOfType<Enemy>()[i].tag == "LeftEnemy")
+            if (!alive[i].Fly && alive[i].tag == "RightEnemy" || alive[i].tag == "LeftEnemy")
             {
                 enemiesLength += 1;
             }
         }
         Enemy[] enemies = new Enemy[enemiesLength];
-        for (int i = 0; i < GameObject.FindGameObjectsWithTag("RightEnemy").Length + GameObject.FindGameObjectsWithTag("LeftEnemy").Length; i++)
+        for (int i = 0; i < tagged; i++)
         {
-            if (!FindObjectsOfType<Enemy>()[i].Fly && FindObjectsOfType<Enemy>()[i].tag == "RightEnemy" || FindObjectsOfType<Enemy>()[i].tag == "LeftEnemy")
+            if (!alive[i].Fly && alive[i].tag == "RightEnemy" || alive[i].tag == "LeftEnemy")
             {
                 for (int j = 0; j < enemiesLength; j++)
                 {
                     if (enemies[j] == null)
                     {
-                        enemies[j] = FindObjectsOfType<Enemy>()[i];
+                        enemies[j] = alive[i];
                         break;
                     }
                 }

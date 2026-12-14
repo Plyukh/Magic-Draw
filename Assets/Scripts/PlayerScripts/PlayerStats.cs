@@ -41,6 +41,10 @@ public class PlayerStats : Health
 
     [HideInInspector] public bool cheat;
 
+    float[] shownStat;
+    float[] shownStatMax;
+    int shownLvl = int.MinValue;
+
     public float CurrentLvl
     {
         get
@@ -129,10 +133,33 @@ public class PlayerStats : Health
 
         maxHP = maxValue[0];
         currentHP = currentValue[0];
-        currentLvlText.text = lvl.ToString();
+
+        if (shownLvl != lvl)
+        {
+            shownLvl = lvl;
+            currentLvlText.text = lvl.ToString();
+        }
+
+        if (shownStat == null || shownStat.Length != sliders.Length)
+        {
+            shownStat = new float[sliders.Length];
+            shownStatMax = new float[sliders.Length];
+            for (int i = 0; i < sliders.Length; i++)
+            {
+                shownStat[i] = float.NaN;
+                shownStatMax[i] = float.NaN;
+            }
+        }
 
         for (int i = 0; i < sliders.Length; i++)
         {
+            if (shownStat[i] == currentValue[i] && shownStatMax[i] == maxValue[i])
+            {
+                continue;
+            }
+
+            shownStat[i] = currentValue[i];
+            shownStatMax[i] = maxValue[i];
             sliders[i].fillAmount = currentValue[i] / maxValue[i];
             valueText[i].text = currentValue[i].ToString() + "/" + maxValue[i].ToString();
         }
@@ -158,10 +185,11 @@ public class PlayerStats : Health
         {
             if (Ghost_Projectile == false)
             {
-                if (GameObject.Find("Sword").transform.childCount > 0)
+                SwordItems sword = EquippedSword();
+                if (sword != null)
                 {
                     float Initial_Damage = Damage;
-                    GameObject.Find("Sword").transform.GetChild(0).GetComponent<SwordItems>().Block(ref Damage);
+                    sword.Block(ref Damage);
                     AddXP(Initial_Damage / 10);
                 }
             }
@@ -225,6 +253,8 @@ public class PlayerStats : Health
 
     public void ResetStats()
     {
+        RunCheckpoint.Clear();
+
         unlockSystem.products[8].LoadBonus();
         unlockSystem.products[9].LoadBonus();
 
@@ -241,6 +271,65 @@ public class PlayerStats : Health
         {
             currentValue[i] = 0;
         }
+    }
+
+    public void CaptureRunStats(out int level, out float xpRequired, out float[] current, out float[] max)
+    {
+        level = lvl;
+        xpRequired = requiredXP;
+        current = (float[])currentValue.Clone();
+        max = (float[])maxValue.Clone();
+    }
+
+    public void ApplyRunStats(int level, float xpRequired, float[] current, float[] max)
+    {
+        lvl = level;
+        requiredXP = xpRequired;
+        shopping = false;
+        hub = false;
+
+        if (current != null)
+        {
+            for (int i = 0; i < currentValue.Length && i < current.Length; i++)
+            {
+                currentValue[i] = current[i];
+            }
+        }
+        if (max != null)
+        {
+            for (int i = 0; i < maxValue.Length && i < max.Length; i++)
+            {
+                maxValue[i] = max[i];
+            }
+        }
+
+        collider.isTrigger = true;
+        stats.SetActive(true);
+    }
+
+    Transform swordSocket;
+
+    SwordItems EquippedSword()
+    {
+        if (swordSocket == null)
+        {
+            Transform[] all = Object.FindObjectsByType<Transform>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            for (int i = 0; i < all.Length; i++)
+            {
+                if (all[i].name == "Sword" && all[i].CompareTag("Sword"))
+                {
+                    swordSocket = all[i];
+                    break;
+                }
+            }
+        }
+
+        if (swordSocket == null || swordSocket.childCount == 0)
+        {
+            return null;
+        }
+
+        return swordSocket.GetChild(0).GetComponent<SwordItems>();
     }
 
     public void ApplyMagic(float Magic, out bool canCast)
@@ -341,6 +430,11 @@ public class PlayerStats : Health
         {
             ShoopUI.SetActive(true);
             shopping = false;
+            CurrencyBase currencyBase = FindFirstObjectByType<CurrencyBase>(FindObjectsInactive.Include);
+            if (currencyBase != null)
+            {
+                currencyBase.ShowInShop();
+            }
 
             for (int i = 0; i < shopButtons.Length; i++)
             {

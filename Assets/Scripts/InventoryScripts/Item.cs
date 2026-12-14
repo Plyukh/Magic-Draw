@@ -17,6 +17,7 @@ public class Item : MonoBehaviour
 {
     public ItemType itemType;
     [HideInInspector] public bool select;
+    [HideInInspector] public bool restored;
     public float minStage, maxStage;
     public GameObject icon;
 

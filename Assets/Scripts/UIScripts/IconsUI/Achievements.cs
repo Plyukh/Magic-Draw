@@ -18,25 +18,42 @@ public class Achievements : Icon
         {
             unlockSystem = FindObjectOfType<UnlockSystem>();
         }
-        icon = transform.GetChild(0).GetComponent<Image>();
+
+        icon = IconImage();
     }
 
     public void Update()
     {
+        Image iconImage = IconImage();
+        if (iconImage == null)
+        {
+            return;
+        }
+
         if (complete)
         {
-            transform.GetChild(0).GetComponent<Image>().color = new Color32(255, 255, 255, 255);
+            iconImage.color = new Color32(255, 255, 255, 255);
             progress = currentProgress;
         }
         else
         {
-            transform.GetChild(0).GetComponent<Image>().color = new Color32(150, 150, 150, 255);
+            iconImage.color = new Color32(150, 150, 150, 255);
         }
 
-        if(chaptersIcons.Length > 0)
+        if (chaptersIcons != null && chaptersIcons.Length > 0)
         {
             UpdateProrgeress();
         }
+    }
+
+    Image IconImage()
+    {
+        if (transform.childCount == 0)
+        {
+            return null;
+        }
+
+        return transform.GetChild(0).GetComponent<Image>();
     }
 
     public void AddProgress()

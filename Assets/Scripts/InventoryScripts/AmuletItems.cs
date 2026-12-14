@@ -18,10 +18,12 @@ public class AmuletItems : Item
 
     private void Start()
     {
-        if (!percentMurders && !regeneration)
+        if (restored || percentMurders || regeneration)
         {
-            playerStats.AddBonus(healthBonus, manaBonus);
+            return;
         }
+
+        playerStats.AddBonus(healthBonus, manaBonus);
     }
 
     public override void RemoveBonus()

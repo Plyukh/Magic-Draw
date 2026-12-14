@@ -1,4 +1,6 @@
-﻿using UnityEngine;
+﻿using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.UI;
 
 public class CompanyManager : MonoBehaviour
@@ -18,10 +20,97 @@ public class CompanyManager : MonoBehaviour
     public Item currentReward;
 
     [SerializeField] private Tutorial tutorial;
-    
+
+    readonly List<int> offerCompany = new List<int>();
+    readonly List<int> offerReward = new List<int>();
+    bool resumeOffers;
+    int[] resumeCompanyIndex;
+    int[] resumeRewardIndex;
+
+    public Level[] Companies
+    {
+        get
+        {
+            return companies;
+        }
+    }
+    public Item[] Items
+    {
+        get
+        {
+            return items;
+        }
+    }
+    public int CurrentStage
+    {
+        get
+        {
+            return currentStage;
+        }
+    }
+    public List<int> OfferCompany
+    {
+        get
+        {
+            return offerCompany;
+        }
+    }
+    public List<int> OfferReward
+    {
+        get
+        {
+            return offerReward;
+        }
+    }
+
     private void Start()
     {
         ResetPompanies();
+        StartCoroutine(ResumeSavedRun());
+    }
+
+    IEnumerator ResumeSavedRun()
+    {
+        yield return null;
+        RunCheckpoint.TryResume(this);
+    }
+
+    public int IndexOfCompany(Level company)
+    {
+        string companyName = company.name.Replace("(Clone)", "").Trim();
+        for (int i = 0; i < companies.Length; i++)
+        {
+            if (companies[i].name == companyName && companies[i].stage == company.stage)
+            {
+                return i;
+            }
+        }
+
+        return System.Array.IndexOf(companies, company);
+    }
+
+    public int IndexOfItem(Item item)
+    {
+        return System.Array.IndexOf(items, item);
+    }
+
+    public void ResumeSelection(int stage, int[] companyIndex, int[] rewardIndex)
+    {
+        currentStage = stage - 1;
+        resumeOffers = true;
+        resumeCompanyIndex = companyIndex;
+        resumeRewardIndex = rewardIndex;
+        OpenScrolls();
+    }
+
+    public void ResumeMission(int stage, int companyIndex, int rewardIndex)
+    {
+        currentStage = stage;
+        Level company = Instantiate(companies[companyIndex]);
+        company.gameObject.SetActive(false);
+        company.reward = rewardIndex >= 0 ? items[rewardIndex] : null;
+        company.BeginFromSave(this);
+        Destroy(company.gameObject);
     }
 
     public void OpenScrolls()
@@ -53,21 +142,17 @@ public class CompanyManager : MonoBehaviour
         if(!scrolls[scrolls.Length - 1].transform.GetChild(0).gameObject.activeInHierarchy)
         {
             currentStage += 1;
+            ShowStageBanner();
 
-            if(currentStage == 2)
+            if (resumeOffers)
             {
-                tutorial.ShowTutorial(2);
+                resumeOffers = false;
+                PlaceSavedOffers();
+                return;
             }
 
-            stageImage.SetActive(true);
-            if(FindObjectOfType<UnlockSystem>().languageManager.currentLanguage == Language.English)
-            {
-                stageImage.transform.GetChild(0).GetComponent<Text>().text = "Stage: " + currentStage;
-            }
-            else if (FindObjectOfType<UnlockSystem>().languageManager.currentLanguage == Language.Russian)
-            {
-                stageImage.transform.GetChild(0).GetComponent<Text>().text = "Этап: " + currentStage;
-            }
+            offerCompany.Clear();
+            offerReward.Clear();
 
             int StageCompaniesLength = 0;
             for (int i = 0; i < companies.Length; i++)
@@ -115,6 +200,52 @@ public class CompanyManager : MonoBehaviour
                     SpawnRandomCompany(random, i, StageCompanies);
                 }
             }
+
+            RunCheckpoint.SaveSelection(this);
+        }
+    }
+
+    void ShowStageBanner()
+    {
+        if(currentStage == 2)
+        {
+            tutorial.ShowTutorial(2);
+        }
+
+        stageImage.SetActive(true);
+        Language stageLanguage = FindObjectOfType<UnlockSystem>().languageManager.currentLanguage;
+        Text stageLabel = stageImage.transform.GetChild(0).GetComponent<Text>();
+        stageLabel.text = Localization.Text(stageLanguage, "Stage", "Этап") + ": " + currentStage;
+        LocalizationFont.Apply(stageLabel, stageLanguage);
+    }
+
+    void PlaceSavedOffers()
+    {
+        if (resumeCompanyIndex == null)
+        {
+            return;
+        }
+
+        int count = Mathf.Min(resumeCompanyIndex.Length, scrolls.Length);
+        for (int i = 0; i < count; i++)
+        {
+            int companyIndex = resumeCompanyIndex[i];
+            if (companyIndex < 0 || companyIndex >= companies.Length)
+            {
+                continue;
+            }
+
+            Level company = Instantiate(companies[companyIndex], scrolls[i].transform);
+            int rewardIndex = resumeRewardIndex != null && i < resumeRewardIndex.Length ? resumeRewardIndex[i] : -1;
+            if (rewardIndex >= 0 && rewardIndex < items.Length)
+            {
+                company.reward = items[rewardIndex];
+                Instantiate(company.reward.icon, company.transform);
+            }
+
+            FindObjectOfType<UnlockSystem>().CheckUnlock(company);
+            offerCompany.Add(companyIndex);
+            offerReward.Add(rewardIndex);
         }
     }
 
@@ -199,6 +330,8 @@ public class CompanyManager : MonoBehaviour
                 Instantiate(company.reward.icon, company.transform);
                 company.reward.select = true;
             }
+            offerCompany.Add(System.Array.IndexOf(companies, Companies[random]));
+            offerReward.Add(company.reward == null ? -1 : System.Array.IndexOf(items, company.reward));
 
             FindObjectOfType<UnlockSystem>().CheckUnlock(company);
 

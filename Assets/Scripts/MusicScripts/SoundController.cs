@@ -25,18 +25,19 @@ public class SoundController : MonoBehaviour
 
         effectsVolume = effectsSlider.value / effectsSlider.maxValue;
 
-        for (int i = 0; i < FindObjectsOfType<AudioSource>().Length; i++)
+        AudioSource[] sources = FindObjectsOfType<AudioSource>();
+        for (int i = 0; i < sources.Length; i++)
         {
-            if (FindObjectsOfType<AudioSource>()[i].GetComponent<SoundController>())
+            if (sources[i].GetComponent<SoundController>())
             {
                 if (!transition)
                 {
-                    FindObjectsOfType<AudioSource>()[i].volume = musicVolume;
+                    sources[i].volume = musicVolume;
                 }
             }
             else
             {
-                FindObjectsOfType<AudioSource>()[i].volume = effectsVolume;
+                sources[i].volume = effectsVolume;
             }
         }
     }

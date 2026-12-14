@@ -1,7 +1,9 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
 public class CanvasEffectManager : MonoBehaviour
 {
+    const int MaxLootMotes = 48;
     [SerializeField] CurrencyBase currencyBase;
 
     [SerializeField] private CanvasEffect xp_Effect;
@@ -12,6 +14,8 @@ public class CanvasEffectManager : MonoBehaviour
     [SerializeField] private ParticleSystem currency_Effect;
 
     [SerializeField] Color32 airColor, fireColor, waterColor, earthColor, darkColor;
+
+    readonly List<ParticleSystem> lootPool = new List<ParticleSystem>(8);
 
     public void SpawnXPEffect(string Text)
     {
@@ -56,30 +60,78 @@ public class CanvasEffectManager : MonoBehaviour
     [System.Obsolete]
     public void SpawnCurrencyEffect(GameObject Object, int Currency, Elements Elements)
     {
-        ParticleSystem Currency_Effect = Instantiate(currency_Effect, Object.transform.position, Object.transform.rotation, Object.transform.parent);
-        Currency_Effect.emission.SetBurst(0, new ParticleSystem.Burst(0,Currency));
+        int visual = Currency;
+        if (visual > MaxLootMotes)
+        {
+            visual = MaxLootMotes;
+        }
+
+        if (visual < 0)
+        {
+            visual = 0;
+        }
+
+        if (visual > 0)
+        {
+            ParticleSystem Currency_Effect = TakeLoot(Object.transform.parent);
+            Currency_Effect.transform.SetPositionAndRotation(Object.transform.position, Object.transform.rotation);
+            Currency_Effect.emission.SetBurst(0, new ParticleSystem.Burst(0, visual));
+            if (Elements == Elements.Earth)
+            {
+                Currency_Effect.startColor = earthColor;
+            }
+            else if (Elements == Elements.Water)
+            {
+                Currency_Effect.startColor = waterColor;
+            }
+            else if (Elements == Elements.Fire)
+            {
+                Currency_Effect.startColor = fireColor;
+            }
+            else if (Elements == Elements.Air)
+            {
+                Currency_Effect.startColor = airColor;
+            }
+            else
+            {
+                Currency_Effect.startColor = darkColor;
+            }
+
+            Currency_Effect.gameObject.SetActive(true);
+            Currency_Effect.Clear(true);
+            Currency_Effect.Play(true);
+        }
 
         currencyBase.AddPoints(Currency ,Elements);
+    }
 
-        if (Elements == Elements.Earth)
+    ParticleSystem TakeLoot(Transform parent)
+    {
+        for (int i = lootPool.Count - 1; i >= 0; i--)
         {
-            Currency_Effect.startColor = earthColor;
+            ParticleSystem pooled = lootPool[i];
+            if (pooled == null)
+            {
+                lootPool.RemoveAt(i);
+                continue;
+            }
+
+            if (!pooled.gameObject.activeSelf)
+            {
+                pooled.transform.SetParent(parent, false);
+                return pooled;
+            }
         }
-        else if (Elements == Elements.Water)
+
+        ParticleSystem created = Instantiate(currency_Effect, parent);
+        CurrencyEffect motion = created.GetComponent<CurrencyEffect>();
+        if (motion != null)
         {
-            Currency_Effect.startColor = waterColor;
+            motion.pooled = true;
         }
-        else if (Elements == Elements.Fire)
-        {
-            Currency_Effect.startColor = fireColor;
-        }
-        else if (Elements == Elements.Air)
-        {
-            Currency_Effect.startColor = airColor;
-        }
-        else
-        {
-            Currency_Effect.startColor = darkColor;
-        }
+
+        created.gameObject.SetActive(false);
+        lootPool.Add(created);
+        return created;
     }
 }

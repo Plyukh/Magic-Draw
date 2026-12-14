@@ -1,6 +1,7 @@
 ﻿using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
+using System.Collections.Generic;
 using GooglePlayGames;
 using GooglePlayGames.BasicApi;
 using UnityEngine.SocialPlatforms;
@@ -25,13 +26,23 @@ public class UnlockSystem : MonoBehaviour
     {
         Initialize();
         LoadAllSaves();
+        if (languageManager != null)
+        {
+            languageManager.BuildLanguageMenu();
+        }
         CheckGoogleAchievements();
     }
 
     public void Initialize()
     {
         PlayGamesPlatform.Activate();
-        Social.localUser.Authenticate((bool success) => { });
+        Social.localUser.Authenticate((bool success) =>
+        {
+            if (success)
+            {
+                CheckGoogleAchievements();
+            }
+        });
     }
 
     public void CheckUnlock(Level Company)
@@ -118,6 +129,7 @@ public class UnlockSystem : MonoBehaviour
                     ES3.Save("Items", items);
 
                     UnlockAchivement(9);
+                    UnlockAchivement(12);
 
                     StopAllCoroutines();
                     bookImage.color = new Color32(255, 255, 255, 255);
@@ -139,6 +151,7 @@ public class UnlockSystem : MonoBehaviour
                     ES3.Save("Enemies", enemies);
 
                     UnlockAchivement(10);
+                    UnlockAchivement(12);
 
                     StopAllCoroutines();
                     bookImage.color = new Color32(255, 255, 255, 255);
@@ -161,6 +174,7 @@ public class UnlockSystem : MonoBehaviour
                     ES3.Save("Locations", locations);
 
                     UnlockAchivement(11);
+                    UnlockAchivement(12);
 
                     StopAllCoroutines();
                     bookImage.color = new Color32(255,255,255,255);
@@ -198,16 +212,47 @@ public class UnlockSystem : MonoBehaviour
         ES3.Save("Skins", skins);
     }
 
+    bool IsSceneProduct(Product product)
+    {
+        for (int i = 0; i < products.Length; i++)
+        {
+            if (products[i] == product)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void SaveProducts()
     {
-        ES3.Save("Products", products);
+        if (products == null)
+        {
+            return;
+        }
+
+        ProductProgress[] data = new ProductProgress[products.Length];
+        for (int i = 0; i < products.Length; i++)
+        {
+            if (products[i] != null)
+            {
+                data[i] = products[i].ToProgress();
+            }
+        }
+
+        ES3.Save("ProductData", data);
+        if (ES3.KeyExists("Products"))
+        {
+            ES3.DeleteKey("Products");
+        }
     }
 
     public void CheckGoogleAchievements()
     {
         for (int i = 0; i < achievements.Length; i++)
         {
-            if (achievements[i].complete)
+            if (achievements[i].complete && !string.IsNullOrEmpty(achievements[i].achievementID))
             {
                 if (Social.localUser.authenticated)
                 {
@@ -283,59 +328,91 @@ public class UnlockSystem : MonoBehaviour
         ES3.Save("Locations", locations);
         ES3.Save("Achievements", achievements);
         ES3.Save("Skins", skins);
-        ES3.Save("Products", products);
+        SaveProducts();
         ES3.Save("Currency", currency);
         ES3.Save("Tutorials", tutorial);
+        RunCheckpoint.Clear();
     }
 
     public void LoadAllSaves()
     {
         if (ES3.KeyExists("Skills"))
         {
-            for (int i = 0; i < skills.Length; i++)
+            SkillIcon[] savedSkills = ES3.Load<SkillIcon[]>("Skills");
+            int count = Mathf.Min(skills.Length, savedSkills.Length);
+            for (int i = 0; i < count; i++)
             {
-                skills[i].maxPoints = ES3.Load<SkillIcon[]>("Skills")[i].maxPoints;
-                skills[i].cureentPoints = ES3.Load<SkillIcon[]>("Skills")[i].cureentPoints;
-                skills[i].drawType = ES3.Load<SkillIcon[]>("Skills")[i].drawType;
-                skills[i].damage = ES3.Load<SkillIcon[]>("Skills")[i].damage;
-                skills[i].baseDamage = ES3.Load<SkillIcon[]>("Skills")[i].baseDamage;
-                skills[i].effectTime = ES3.Load<SkillIcon[]>("Skills")[i].effectTime;
-                skills[i].baseEffectTime = ES3.Load<SkillIcon[]>("Skills")[i].baseEffectTime;
-                skills[i].manacost = ES3.Load<SkillIcon[]>("Skills")[i].manacost;
-                skills[i].addDamage = ES3.Load<SkillIcon[]>("Skills")[i].addDamage;
-                skills[i].addEffectTime = ES3.Load<SkillIcon[]>("Skills")[i].addEffectTime;
-                skills[i].open = ES3.Load<SkillIcon[]>("Skills")[i].open;
+                if (savedSkills[i] == null)
+                {
+                    continue;
+                }
+
+                skills[i].maxPoints = savedSkills[i].maxPoints;
+                skills[i].cureentPoints = savedSkills[i].cureentPoints;
+                skills[i].drawType = savedSkills[i].drawType;
+                skills[i].damage = savedSkills[i].damage;
+                skills[i].baseDamage = savedSkills[i].baseDamage;
+                skills[i].effectTime = savedSkills[i].effectTime;
+                skills[i].baseEffectTime = savedSkills[i].baseEffectTime;
+                skills[i].manacost = savedSkills[i].manacost;
+                skills[i].addDamage = savedSkills[i].addDamage;
+                skills[i].addEffectTime = savedSkills[i].addEffectTime;
+                skills[i].open = savedSkills[i].open;
             }
         }
         if (ES3.KeyExists("Items"))
         {
-            for (int i = 0; i < items.Length; i++)
+            ItemIcon[] savedItems = ES3.Load<ItemIcon[]>("Items");
+            int count = Mathf.Min(items.Length, savedItems.Length);
+            for (int i = 0; i < count; i++)
             {
-                items[i].unlock = ES3.Load<ItemIcon[]>("Items")[i].unlock;
+                if (savedItems[i] != null)
+                {
+                    items[i].unlock = savedItems[i].unlock;
+                }
             }
         }
         if (ES3.KeyExists("Enemies"))
         {
-            for (int i = 0; i < enemies.Length; i++)
+            EnemyIcon[] savedEnemies = ES3.Load<EnemyIcon[]>("Enemies");
+            int count = Mathf.Min(enemies.Length, savedEnemies.Length);
+            for (int i = 0; i < count; i++)
             {
-                enemies[i].unlock = ES3.Load<EnemyIcon[]>("Enemies")[i].unlock;
+                if (savedEnemies[i] != null)
+                {
+                    enemies[i].unlock = savedEnemies[i].unlock;
+                }
             }
         }
         if (ES3.KeyExists("Locations"))
         {
-            for (int i = 0; i < locations.Length; i++)
+            LocationIcon[] savedLocations = ES3.Load<LocationIcon[]>("Locations");
+            int count = Mathf.Min(locations.Length, savedLocations.Length);
+            for (int i = 0; i < count; i++)
             {
-                locations[i].unlock = ES3.Load<LocationIcon[]>("Locations")[i].unlock;
+                if (savedLocations[i] != null)
+                {
+                    locations[i].unlock = savedLocations[i].unlock;
+                }
             }
         }
         if (ES3.KeyExists("Achievements"))
         {
-            for (int i = 0; i < achievements.Length; i++)
+            Achievements[] savedAchievements = ES3.Load<Achievements[]>("Achievements");
+            int count = Mathf.Min(achievements.Length, savedAchievements.Length);
+            for (int i = 0; i < count; i++)
             {
-                achievements[i].progress = ES3.Load<Achievements[]>("Achievements")[i].progress;
-                achievements[i].currentProgress = ES3.Load<Achievements[]>("Achievements")[i].currentProgress;
-                achievements[i].complete = ES3.Load<Achievements[]>("Achievements")[i].complete;
+                if (savedAchievements[i] == null)
+                {
+                    continue;
+                }
+
+                achievements[i].progress = savedAchievements[i].progress;
+                achievements[i].currentProgress = savedAchievements[i].currentProgress;
+                achievements[i].complete = savedAchievements[i].complete;
             }
+
+            DiscardEasySaveCopies(savedAchievements);
         }
         if (ES3.KeyExists("Tutorials"))
         {
@@ -358,11 +435,14 @@ public class UnlockSystem : MonoBehaviour
         }
         if (ES3.KeyExists("Currency"))
         {
-            currency.airPoints = ES3.Load<CurrencyBase>("Currency").airPoints;
-            currency.firePoints = ES3.Load<CurrencyBase>("Currency").firePoints;
-            currency.waterPoints = ES3.Load<CurrencyBase>("Currency").waterPoints;
-            currency.earthPoints = ES3.Load<CurrencyBase>("Currency").earthPoints;
-            currency.darkPoints = ES3.Load<CurrencyBase>("Currency").darkPoints;
+            CurrencyBase savedCurrency = ES3.Load<CurrencyBase>("Currency");
+            currency.airPoints = savedCurrency.airPoints;
+            currency.firePoints = savedCurrency.firePoints;
+            currency.waterPoints = savedCurrency.waterPoints;
+            currency.earthPoints = savedCurrency.earthPoints;
+            currency.darkPoints = savedCurrency.darkPoints;
+            DiscardEasySaveCopy(savedCurrency);
+            currency.Refresh();
         }
         if (ES3.KeyExists("Skins"))
         {
@@ -376,27 +456,134 @@ public class UnlockSystem : MonoBehaviour
                 }
             }
         }
-        if (ES3.KeyExists("Products"))
+        if (products != null && ES3.KeyExists("ProductData"))
         {
+            ProductProgress[] saved = ES3.Load<ProductProgress[]>("ProductData");
+            if (saved != null)
+            {
+                int count = Mathf.Min(products.Length, saved.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    if (products[i] == null)
+                    {
+                        continue;
+                    }
+
+                    products[i].ApplyProgress(saved[i]);
+                    products[i].LoadBonus();
+                }
+            }
+        }
+        else if (products != null && ES3.KeyExists("Products"))
+        {
+            ProductUiState[] ui = new ProductUiState[products.Length];
             for (int i = 0; i < products.Length; i++)
             {
-                products[i].bonus = ES3.Load<Product[]>("Products")[i].bonus;
-                products[i].addAddBonus = ES3.Load<Product[]>("Products")[i].addAddBonus;
-                products[i].addBonus = ES3.Load<Product[]>("Products")[i].addBonus;
-                products[i].addPrice = ES3.Load<Product[]>("Products")[i].addPrice;
-                products[i].maxLvl = ES3.Load<Product[]>("Products")[i].maxLvl;
-                products[i].currentLvl = ES3.Load<Product[]>("Products")[i].currentLvl;
+                if (products[i] != null)
+                {
+                    ui[i] = products[i].CaptureUi();
+                }
+            }
+
+            Product[] saved = ES3.Load<Product[]>("Products");
+            List<GameObject> orphans = new List<GameObject>();
+            if (saved != null)
+            {
+                int count = Mathf.Min(products.Length, saved.Length);
+                for (int i = 0; i < count; i++)
+                {
+                    Product loaded = saved[i];
+                    if (products[i] == null || loaded == null || IsSceneProduct(loaded))
+                    {
+                        continue;
+                    }
+
+                    products[i].ApplyProgress(loaded.ToProgress());
+                    loaded.gameObject.SetActive(false);
+                    orphans.Add(loaded.gameObject);
+                }
             }
 
             for (int i = 0; i < products.Length; i++)
             {
+                if (products[i] == null)
+                {
+                    continue;
+                }
+
+                products[i].RestoreUi(ui[i]);
                 products[i].LoadBonus();
             }
+
+            for (int i = 0; i < orphans.Count; i++)
+            {
+                if (orphans[i] != null)
+                {
+                    Destroy(orphans[i]);
+                }
+            }
+
+            SaveProducts();
         }
         if (ES3.KeyExists("Language"))
         {
-            languageManager = ES3.Load<LanguageManager>("Language");
-            languageManager.SelectLanguage(languageManager.currentLanguage);
+            LanguageManager savedLanguage = ES3.Load<LanguageManager>("Language");
+            Language language = savedLanguage != null ? savedLanguage.currentLanguage : DeviceLanguage.Detect();
+            if (savedLanguage != languageManager)
+            {
+                DiscardEasySaveCopy(savedLanguage);
+            }
+
+            if (languageManager != null)
+            {
+                languageManager.SelectLanguage(language);
+            }
+        }
+        else if (languageManager != null)
+        {
+            languageManager.SelectLanguage(DeviceLanguage.Detect());
+        }
+
+        DiscardLeftoverSaveObjects();
+    }
+
+    void DiscardLeftoverSaveObjects()
+    {
+        GameObject[] roots = gameObject.scene.GetRootGameObjects();
+        for (int i = 0; i < roots.Length; i++)
+        {
+            GameObject root = roots[i];
+            if (root != null && root.name == "Easy Save 3 Loaded GameObject")
+            {
+                Destroy(root);
+            }
+        }
+    }
+
+    static void DiscardEasySaveCopies(Component[] loaded)
+    {
+        if (loaded == null)
+        {
+            return;
+        }
+
+        for (int i = 0; i < loaded.Length; i++)
+        {
+            DiscardEasySaveCopy(loaded[i]);
+        }
+    }
+
+    static void DiscardEasySaveCopy(Component loaded)
+    {
+        if (loaded == null)
+        {
+            return;
+        }
+
+        GameObject loadedObject = loaded.gameObject;
+        if (loadedObject != null && loadedObject.name == "Easy Save 3 Loaded GameObject")
+        {
+            Object.Destroy(loadedObject);
         }
     }
 

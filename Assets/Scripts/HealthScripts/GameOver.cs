@@ -32,9 +32,22 @@ public class GameOver : MonoBehaviour
         }
     }
 
+    Location trackedLocation;
+    SpellManager spellManager;
+
     private void Update()
     {
-        if (player.GetComponent<SpellManager>().currentSpells[0] != null && player.CurrentHP > 0 && !FindObjectOfType<Location>().killAll)
+        if (spellManager == null && player != null)
+        {
+            spellManager = player.GetComponent<SpellManager>();
+        }
+
+        if (trackedLocation == null)
+        {
+            trackedLocation = FindObjectOfType<Location>();
+        }
+
+        if (spellManager != null && spellManager.currentSpells[0] != null && player.CurrentHP > 0 && trackedLocation != null && !trackedLocation.killAll)
         {
             restartButton.interactable = true;
         }
@@ -52,6 +65,7 @@ public class GameOver : MonoBehaviour
 
     public void Win()
     {
+        RunCheckpoint.Clear();
         gameOverText.gameObject.SetActive(true);
         StartCoroutine(WinText());
     }
@@ -70,16 +84,18 @@ public class GameOver : MonoBehaviour
 
     public void New_Game()
     {
-        for (int i = 0; i < FindObjectsOfType<Spell>().Length; i++)
+        Spell[] liveSpells = FindObjectsOfType<Spell>();
+        for (int i = 0; i < liveSpells.Length; i++)
         {
-            Destroy(FindObjectsOfType<Spell>()[i].gameObject);
+            Destroy(liveSpells[i].gameObject);
         }
 
         ResetIcons();
 
-        for (int i = 0; i < FindObjectsOfType<Item>().Length; i++)
+        Item[] liveItems = FindObjectsOfType<Item>();
+        for (int i = 0; i < liveItems.Length; i++)
         {
-            Destroy(FindObjectsOfType<Item>()[i].gameObject);
+            Destroy(liveItems[i].gameObject);
         }
 
         for (int i = 0; i < player.GetComponent<SpellManager>().currentSpells.Length; i++)
@@ -99,6 +115,7 @@ public class GameOver : MonoBehaviour
         player.GetComponent<PlayerAnimations>().GameOverAnimation();
 
         companyManager.ResetPompanies();
+        RunCheckpoint.Clear();
         bossHP.SetActive(false);
         startButton.SetActive(true);
         gameOverText.GetComponent<CanvasGroup>().alpha = 0;

@@ -31,18 +31,10 @@ public class Icon : MonoBehaviour
 
     public void OpenInfo()
     {
-        if (unlockSystem.languageManager.currentLanguage == Language.English)
-        {
-            name = engName;
-            description = engDescription;
-            type = engType;
-        }
-        else if (unlockSystem.languageManager.currentLanguage == Language.Russian)
-        {
-            name = ruName;
-            description = ruDescription;
-            type = ruType;
-        }
+        Language lang = unlockSystem.languageManager.currentLanguage;
+        name = Localization.Text(lang, engName, ruName);
+        description = Localization.Text(lang, engDescription, ruDescription);
+        type = Localization.Text(lang, engType, ruType);
 
         iconInfo.gameObject.SetActive(true);
         UpdateLoked();

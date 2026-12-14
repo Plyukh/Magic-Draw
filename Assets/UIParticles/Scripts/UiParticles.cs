@@ -99,6 +99,14 @@ namespace UiParticles
 		
 		private ParticleSystemRenderer m_ParticleSystemRenderer;
 		private ParticleSystem.Particle[] m_Particles;
+		readonly Vector2[] m_QuadUvs = new Vector2[4];
+		float meshDelay;
+		bool meshLive;
+
+		static readonly Vector2 UvBottomLeft = new Vector2(0f, 0f);
+		static readonly Vector2 UvTopLeft = new Vector2(0f, 1f);
+		static readonly Vector2 UvTopRight = new Vector2(1f, 1f);
+		static readonly Vector2 UvBottomRight = new Vector2(1f, 0f);
 	
 
 		protected override void Awake ()
@@ -135,25 +143,42 @@ namespace UiParticles
 		
 		protected virtual void Update ()
 		{
-			if (!m_IgnoreTimescale)
-			{
-				if (ParticleSystem != null && ParticleSystem.isPlaying)
-				{
-					SetVerticesDirty();
-				}
-			}
-			else
-			{
-				if (ParticleSystem != null)
-				{
-					ParticleSystem.Simulate(Time.unscaledDeltaTime, true, false);
-					SetVerticesDirty();
-				}
-			}
-
-			// disable default particle renderer, we using our custom
 			if (m_ParticleSystemRenderer != null && m_ParticleSystemRenderer.enabled)
 				m_ParticleSystemRenderer.enabled = false;
+
+			if (ParticleSystem == null)
+				return;
+
+			if (m_IgnoreTimescale)
+				ParticleSystem.Simulate(Time.unscaledDeltaTime, true, false);
+
+			bool playing = m_IgnoreTimescale ? ParticleSystem.particleCount > 0 : ParticleSystem.isPlaying;
+			if (!playing)
+			{
+				if (meshLive)
+				{
+					meshLive = false;
+					SetVerticesDirty();
+				}
+
+				return;
+			}
+
+			meshLive = true;
+			if (canvasRenderer != null && canvasRenderer.cull)
+				return;
+
+			int alive = ParticleSystem.particleCount;
+			if (alive > 64)
+			{
+				meshDelay += Time.deltaTime;
+				if (meshDelay < 0.04f)
+					return;
+
+				meshDelay = 0f;
+			}
+
+			SetVerticesDirty();
 		}
 			
 
@@ -167,21 +192,25 @@ namespace UiParticles
 		{
 			InitParticlesBuffer ();
 			int numParticlesAlive = ParticleSystem.GetParticles (m_Particles);
+			bool sheet = ParticleSystem.textureSheetAnimation.enabled;
+			bool world = ParticleSystem.main.simulationSpace == ParticleSystemSimulationSpace.World;
+			if (!sheet)
+				EvaluateQuadUVs(m_QuadUvs);
 
 			vh.Clear ();
 
 			for (int i = 0; i < numParticlesAlive; i++) {
-				DrawParticleBillboard (m_Particles [i], vh);
+				DrawParticleBillboard (m_Particles [i], vh, sheet, world);
 			}
 		}
 
-		private void DrawParticleBillboard (ParticleSystem.Particle particle, VertexHelper vh)
+		private void DrawParticleBillboard (ParticleSystem.Particle particle, VertexHelper vh, bool sheet, bool world)
 		{
 			var center =  particle.position; 
 			var rotation = Quaternion.Euler (particle.rotation3D);
 
 		    
-			if (ParticleSystem.main.simulationSpace == ParticleSystemSimulationSpace.World)
+			if (world)
 			{
 				center = rectTransform.InverseTransformPoint (center);
 			}
@@ -210,21 +239,13 @@ namespace UiParticles
 			Color32 color32 = particle.GetCurrentColor (ParticleSystem);
 			var i = vh.currentVertCount;
 
-			Vector2[] uvs = new Vector2[4];
+			if (sheet)
+				EvaluateTexturesheetUVs(particle, timeAlive, m_QuadUvs);
 
-			if (!ParticleSystem.textureSheetAnimation.enabled)
-			{
-				EvaluateQuadUVs(uvs);
-			} 
-			else
-			{
-				EvaluateTexturesheetUVs(particle, timeAlive, uvs);
-			}
-
-			vh.AddVert (leftBottom, color32, uvs [0]);
-			vh.AddVert (leftTop, color32, uvs [1]);
-			vh.AddVert (rightTop, color32, uvs [2]);
-			vh.AddVert (rightBottom, color32, uvs [3]);
+			vh.AddVert (leftBottom, color32, m_QuadUvs [0]);
+			vh.AddVert (leftTop, color32, m_QuadUvs [1]);
+			vh.AddVert (rightTop, color32, m_QuadUvs [2]);
+			vh.AddVert (rightBottom, color32, m_QuadUvs [3]);
 
 			vh.AddTriangle (i, i + 1, i + 2);
 			vh.AddTriangle (i + 2, i + 3, i);
@@ -237,10 +258,10 @@ namespace UiParticles
 		/// <param name="uvs"></param>
 		private void EvaluateQuadUVs(Vector2[] uvs)
 		{
-			uvs[0] = new Vector2(0f, 0f);
-			uvs[1] = new Vector2(0f, 1f);
-			uvs[2] = new Vector2(1f, 1f);
-			uvs[3] = new Vector2(1f, 0f);
+			uvs[0] = UvBottomLeft;
+			uvs[1] = UvTopLeft;
+			uvs[2] = UvTopRight;
+			uvs[3] = UvBottomRight;
 		}
 		
 		/// <summary>

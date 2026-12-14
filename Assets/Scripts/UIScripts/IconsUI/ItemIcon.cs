@@ -6,8 +6,18 @@ public class ItemIcon : Icon
     private void Awake()
     {
         unlockSystem = FindObjectOfType<UnlockSystem>();
-        icon = transform.GetChild(0).transform.GetChild(0).GetComponent<Image>();
+        if (transform.childCount == 0)
+        {
+            return;
+        }
 
+        Transform frame = transform.GetChild(0);
+        if (frame.childCount == 0)
+        {
+            return;
+        }
+
+        icon = frame.GetChild(0).GetComponent<Image>();
         UpdateLoked();
     }
 }

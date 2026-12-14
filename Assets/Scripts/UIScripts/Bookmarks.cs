@@ -35,15 +35,10 @@ public class Bookmarks : MonoBehaviour
                 {
                     Bookmark.chapterObject.SetActive(true);
                     chapterText.gameObject.SetActive(true);
-                    if(languageManager.currentLanguage == Language.English)
-                    {
-                        chapterText.text = Bookmark.englishChapterText;
-                    }
-                    else if (languageManager.currentLanguage == Language.Russian)
-                    {
-                        chapterText.text = Bookmark.russianChapterText;
-                    }
+                    chapterText.text = Localization.Text(languageManager.currentLanguage, Bookmark.englishChapterText, Bookmark.russianChapterText);
+                    LocalizationFont.Apply(chapterText, languageManager.currentLanguage);
                 }
+                chapter.SetEnglishTitle(Bookmark.englishChapterText);
                 chapter.AddChapter(Bookmark.chapterObject, Bookmark.filterType);
             }
             else

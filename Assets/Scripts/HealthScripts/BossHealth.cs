@@ -43,15 +43,11 @@ public class BossHealth : EnemyHealth
             }
             if (bossHPObject.transform.GetChild(i).name == "Name Text")
             {
-                if (unlockSystem.languageManager.currentLanguage == Language.English)
-                {
-                    textName = engTextName;
-                }
-                else if (unlockSystem.languageManager.currentLanguage == Language.Russian)
-                {
-                    textName = ruTextName;
-                }
-                bossHPObject.transform.GetChild(i).GetComponent<Text>().text = textName;
+                Text nameLabel = bossHPObject.transform.GetChild(i).GetComponent<Text>();
+                Language bossLanguage = unlockSystem.languageManager.currentLanguage;
+                textName = Localization.Text(bossLanguage, engTextName, ruTextName);
+                nameLabel.text = textName;
+                LocalizationFont.Apply(nameLabel, bossLanguage);
             }
             if (bossHPObject.transform.GetChild(i).name == "Background Small")
             {

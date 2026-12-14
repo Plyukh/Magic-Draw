@@ -10,19 +10,15 @@ public class LocationIcon : Icon
     private void Awake()
     {
         unlockSystem = FindObjectOfType<UnlockSystem>();
-        icon = transform.GetChild(0).GetComponent<Image>();
+        if (transform.childCount > 0)
+        {
+            icon = transform.GetChild(0).GetComponent<Image>();
+        }
     }
 
     new public void OpenInfo()
     {
-        if (unlockSystem.languageManager.currentLanguage == Language.English)
-        {
-            enemies = engEnemies;
-        }
-        else if (unlockSystem.languageManager.currentLanguage == Language.Russian)
-        {
-            enemies = ruEnemies;
-        }
+        enemies = Localization.Texts(unlockSystem.languageManager.currentLanguage, engEnemies, ruEnemies);
         base.OpenInfo();
     }
 }

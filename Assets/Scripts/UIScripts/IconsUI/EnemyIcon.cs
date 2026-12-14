@@ -12,20 +12,24 @@ public class EnemyIcon : Icon
 
     private void Awake()
     {
-        icon = transform.GetChild(0).transform.GetChild(0).GetComponent<Image>();
         unlockSystem = FindObjectOfType<UnlockSystem>();
+        if (transform.childCount == 0)
+        {
+            return;
+        }
+
+        Transform frame = transform.GetChild(0);
+        if (frame.childCount == 0)
+        {
+            return;
+        }
+
+        icon = frame.GetChild(0).GetComponent<Image>();
     }
 
     new public void OpenInfo()
     {
-        if (unlockSystem.languageManager.currentLanguage == Language.English)
-        {
-            abilities = engAbilities;
-        }
-        else if (unlockSystem.languageManager.currentLanguage == Language.Russian)
-        {
-            abilities = ruAbilities;
-        }
+        abilities = Localization.Texts(unlockSystem.languageManager.currentLanguage, engAbilities, ruAbilities);
         base.OpenInfo();
     }
 }

@@ -57,6 +57,10 @@ public class IconInfo : MonoBehaviour
         nameText.text = currentIcon.name;
         descriptionText.text = currentIcon.description;
         typeText.text = currentIcon.type;
+        Language infoLanguage = FindObjectOfType<UnlockSystem>().languageManager.currentLanguage;
+        LocalizationFont.Apply(nameText, infoLanguage);
+        LocalizationFont.Apply(descriptionText, infoLanguage);
+        LocalizationFont.Apply(typeText, infoLanguage);
         icon.transform.parent.GetComponent<Image>().color = currentIcon.icon.transform.parent.GetComponent<Image>().color;
         icon.GetComponent<RectTransform>().sizeDelta = currentIcon.icon.GetComponent<RectTransform>().sizeDelta;
 
@@ -196,14 +200,9 @@ public class IconInfo : MonoBehaviour
             }
             else
             {
-                if(FindObjectOfType<UnlockSystem>().languageManager.currentLanguage == Language.English)
-                {
-                    abilities.text = "Abilities:\n";
-                }
-                else if (FindObjectOfType<UnlockSystem>().languageManager.currentLanguage == Language.Russian)
-                {
-                    abilities.text = "Способности:\n";
-                }
+                Language abilityLanguage = FindObjectOfType<UnlockSystem>().languageManager.currentLanguage;
+                abilities.text = Localization.Text(abilityLanguage, "Abilities:", "Способности:") + "\n";
+                LocalizationFont.Apply(abilities, abilityLanguage);
                 for (int i = 0; i < currentIcon.GetComponent<EnemyIcon>().abilities.Length; i++)
                 {
                     abilities.text += "- " + currentIcon.GetComponent<EnemyIcon>().abilities[i].ToString() + "\n";
@@ -243,14 +242,9 @@ public class IconInfo : MonoBehaviour
             }
             else
             {
-                if (FindObjectOfType<UnlockSystem>().languageManager.currentLanguage == Language.English)
-                {
-                    enemies.text = "Enemies:\n";
-                }
-                else if (FindObjectOfType<UnlockSystem>().languageManager.currentLanguage == Language.Russian)
-                {
-                    enemies.text = "Противники:\n";
-                }
+                Language enemyLanguage = FindObjectOfType<UnlockSystem>().languageManager.currentLanguage;
+                enemies.text = Localization.Text(enemyLanguage, "Enemies:", "Противники:") + "\n";
+                LocalizationFont.Apply(enemies, enemyLanguage);
                 for (int i = 0; i < currentIcon.GetComponent<LocationIcon>().enemies.Length; i++)
                 {
                     enemies.text += "- " + currentIcon.GetComponent<LocationIcon>().enemies[i].ToString() + "\n";
@@ -284,6 +278,7 @@ public class IconInfo : MonoBehaviour
     {
         addPointButton.gameObject.SetActive(true);
         selectButton.gameObject.SetActive(false);
+        FindObjectOfType<Chapter>().RequireSkillPoint();
     }
 
     public void AddPoint()
@@ -297,6 +292,7 @@ public class IconInfo : MonoBehaviour
 
         Instantiate(addSkillPointEffect, gameObject.transform.parent.parent.parent);
         addPointButton.gameObject.SetActive(false);
+        FindObjectOfType<Chapter>().SkillPointSpent();
 
         AddSkill();
 

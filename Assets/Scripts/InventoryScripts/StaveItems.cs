@@ -16,6 +16,11 @@ public class StaveItems : Item
 
     private void Start()
     {
+        if (restored)
+        {
+            return;
+        }
+
         AddBonus();
     }
 

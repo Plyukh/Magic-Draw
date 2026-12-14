@@ -31,40 +31,211 @@ public class Product : MonoBehaviour
 
     private Shop shop;
     public GameObject effect;
+    bool upgrading;
 
     [SerializeField] private GameObject[] targets;
     [SerializeField] private SkillIcon[] skillIcons;
 
     public bool damage, effectTime, health, mana, skin;
 
+    float[] shownValues;
+    float[] shownPrices;
+    int shownLvl = int.MinValue;
+    int shownMaxLvl = int.MinValue;
+
     private void Start()
     {
+        if (transform.parent == null || transform.parent.parent == null)
+        {
+            return;
+        }
+
         shop = transform.parent.parent.GetComponent<Shop>();
     }
 
     private void Update()
     {
-        for (int i = 0; i < price.Length; i++)
+        if (price == null || currentValues == null)
         {
-            sliders[i].fillAmount = currentValues[i] / price[i];
-            priceTexts[i].text = currentValues[i].ToString() + "/" + price[i].ToString();
+            return;
         }
 
-        lvlText.text = currentLvl.ToString() + "/" + maxLvl.ToString();
+        if (shownValues == null || shownValues.Length != currentValues.Length || shownPrices == null || shownPrices.Length != price.Length)
+        {
+            shownValues = new float[currentValues.Length];
+            shownPrices = new float[price.Length];
+            for (int i = 0; i < shownValues.Length; i++)
+            {
+                shownValues[i] = float.NaN;
+            }
+
+            for (int i = 0; i < shownPrices.Length; i++)
+            {
+                shownPrices[i] = float.NaN;
+            }
+        }
+
+        for (int i = 0; i < price.Length && i < currentValues.Length; i++)
+        {
+            if (shownValues[i] == currentValues[i] && shownPrices[i] == price[i])
+            {
+                continue;
+            }
+
+            shownValues[i] = currentValues[i];
+            shownPrices[i] = price[i];
+
+            if (price[i] > 0f && sliders != null && i < sliders.Length && sliders[i] != null)
+            {
+                sliders[i].fillAmount = currentValues[i] / price[i];
+            }
+
+            if (priceTexts != null && i < priceTexts.Length && priceTexts[i] != null)
+            {
+                priceTexts[i].text = currentValues[i].ToString() + "/" + price[i].ToString();
+            }
+        }
+
+        if (lvlText != null && (shownLvl != currentLvl || shownMaxLvl != maxLvl))
+        {
+            shownLvl = currentLvl;
+            shownMaxLvl = maxLvl;
+            lvlText.text = currentLvl.ToString() + "/" + maxLvl.ToString();
+        }
+    }
+
+    public ProductProgress ToProgress()
+    {
+        return new ProductProgress
+        {
+            bonus = bonus,
+            addBonus = addBonus,
+            addAddBonus = addAddBonus,
+            currentLvl = currentLvl,
+            maxLvl = maxLvl,
+            price = price,
+            currentValues = currentValues,
+            addPrice = addPrice,
+            basePrice = basePrice
+        };
+    }
+
+    public void ApplyProgress(ProductProgress data)
+    {
+        if (data == null)
+        {
+            return;
+        }
+
+        bonus = data.bonus;
+        addBonus = data.addBonus;
+        addAddBonus = data.addAddBonus;
+        currentLvl = data.currentLvl;
+        maxLvl = data.maxLvl;
+
+        if (data.price != null)
+        {
+            price = data.price;
+        }
+
+        if (data.currentValues != null)
+        {
+            currentValues = data.currentValues;
+        }
+
+        if (data.addPrice != null)
+        {
+            addPrice = data.addPrice;
+        }
+
+        if (data.basePrice != null)
+        {
+            basePrice = data.basePrice;
+        }
+    }
+
+    public ProductUiState CaptureUi()
+    {
+        return new ProductUiState
+        {
+            unlockSystem = unlockSystem,
+            currencyBase = currencyBase,
+            icon = icon,
+            lvlText = lvlText,
+            sliders = CloneArray(sliders),
+            priceTexts = CloneArray(priceTexts),
+            buyButton = buyButton,
+            effect = effect,
+            targets = CloneArray(targets),
+            skillIcons = CloneArray(skillIcons),
+            damage = damage,
+            effectTime = effectTime,
+            health = health,
+            mana = mana,
+            skin = skin
+        };
+    }
+
+    public void RestoreUi(ProductUiState state)
+    {
+        if (state == null)
+        {
+            return;
+        }
+
+        unlockSystem = state.unlockSystem;
+        currencyBase = state.currencyBase;
+        icon = state.icon;
+        lvlText = state.lvlText;
+        sliders = state.sliders;
+        priceTexts = state.priceTexts;
+        buyButton = state.buyButton;
+        effect = state.effect;
+        targets = state.targets;
+        skillIcons = state.skillIcons;
+        damage = state.damage;
+        effectTime = state.effectTime;
+        health = state.health;
+        mana = state.mana;
+        skin = state.skin;
+    }
+
+    static T[] CloneArray<T>(T[] source)
+    {
+        return source != null ? (T[])source.Clone() : null;
     }
 
     public void AddValues(int index)
     {
-        if (currentValues[index] < price[index])
+        AddPayment(index, 1);
+    }
+
+    public void AddPayment(int index, int amount)
+    {
+        if (upgrading || amount <= 0)
         {
-            currentValues[index] += 1;
+            return;
         }
 
-        if(currentValues[0] == price[0] && currentValues[1] == price[1] && currentValues[2] == price[2] &&
-            currentValues[3] == price[3] && currentValues[4] == price[4])
+        currentValues[index] = Mathf.Min(currentValues[index] + amount, price[index]);
+        if (IsPaid())
         {
+            upgrading = true;
             StartCoroutine(UpProduct());
         }
+    }
+
+    bool IsPaid()
+    {
+        for (int i = 0; i < price.Length; i++)
+        {
+            if (currentValues[i] + 0.01f < price[i])
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public void ShowProduct()
@@ -118,6 +289,7 @@ public class Product : MonoBehaviour
 
     public void BuyProduct()
     {
+        upgrading = false;
         currencyBase.SetProduct = this;
         buyButton.interactable = false;
 
@@ -260,8 +432,44 @@ public class Product : MonoBehaviour
         }
 
         unlockSystem.SaveProducts();
+        unlockSystem.UnlockAchivement(14);
+        unlockSystem.UnlockAchivement(15);
+        upgrading = false;
         ShowProduct();
 
         StopCoroutine(UpProduct());
     }
+}
+
+[System.Serializable]
+public class ProductProgress
+{
+    public float bonus;
+    public float addBonus;
+    public float addAddBonus;
+    public int currentLvl;
+    public int maxLvl;
+    public float[] price;
+    public float[] currentValues;
+    public float[] addPrice;
+    public float[] basePrice;
+}
+
+public class ProductUiState
+{
+    public UnlockSystem unlockSystem;
+    public CurrencyBase currencyBase;
+    public GameObject icon;
+    public Text lvlText;
+    public Image[] sliders;
+    public Text[] priceTexts;
+    public Button buyButton;
+    public GameObject effect;
+    public GameObject[] targets;
+    public SkillIcon[] skillIcons;
+    public bool damage;
+    public bool effectTime;
+    public bool health;
+    public bool mana;
+    public bool skin;
 }

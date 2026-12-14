@@ -17,7 +17,18 @@ namespace GestureRecognizer {
 	[System.Serializable]
 	public class GestureData {
 		public List<GestureLine> lines = new List<GestureLine>();
-		public GestureLine LastLine { get { return lines [lines.Count - 1]; } }
+		public GestureLine LastLine
+		{
+			get
+			{
+				if (lines == null || lines.Count == 0)
+				{
+					return null;
+				}
+
+				return lines[lines.Count - 1];
+			}
+		}
 	}
 
 }

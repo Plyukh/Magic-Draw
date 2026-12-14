@@ -9,6 +9,9 @@ public class Move : MonoBehaviour
     [SerializeField] protected float currentSpeed;
     protected bool pause;
 
+    Animator bodyAnimator;
+    Animator childAnimator;
+
     public bool Pause
     {
         get
@@ -37,6 +40,11 @@ public class Move : MonoBehaviour
     private void Awake()
     {
         rb = GetComponent<Rigidbody2D>();
+        bodyAnimator = GetComponent<Animator>();
+        if (transform.childCount > 0)
+        {
+            childAnimator = transform.GetChild(0).GetComponent<Animator>();
+        }
     }
 
     private void Update()
@@ -52,25 +60,28 @@ public class Move : MonoBehaviour
             {
                 rb.linearVelocity = transform.right * moveSpeed;
             }
-            if(GetComponent<Animator>() != null)
+            if (bodyAnimator != null)
             {
-                GetComponent<Animator>().SetFloat("Speed", 1);
+                bodyAnimator.SetFloat("Speed", 1);
             }
-            else
+            else if (childAnimator != null)
             {
-                transform.GetChild(0).GetComponent<Animator>().SetFloat("Speed", 1);
+                childAnimator.SetFloat("Speed", 1);
             }
         }
         else
         {
-            rb.linearVelocity = transform.right * 0;
-            if(GetComponent<Animator>() != null)
+            if (rb != null)
             {
-                GetComponent<Animator>().SetFloat("Speed", 0);
+                rb.linearVelocity = Vector2.zero;
             }
-            else
+            if (bodyAnimator != null)
             {
-                transform.GetChild(0).GetComponent<Animator>().SetFloat("Speed", 1);
+                bodyAnimator.SetFloat("Speed", 0);
+            }
+            else if (childAnimator != null)
+            {
+                childAnimator.SetFloat("Speed", 1);
             }
         }
     }

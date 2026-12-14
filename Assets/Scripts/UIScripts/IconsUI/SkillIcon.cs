@@ -21,15 +21,37 @@ public class SkillIcon : Icon
 
     public bool open;
 
+    float shownPoints = -1f;
+    int shownDamage = int.MinValue;
+    float shownEffect = float.NaN;
+
     private void Awake()
     {
-        player = GameObject.FindGameObjectWithTag("Player").GetComponent<PlayerStats>();
-        icon = transform.GetChild(0).GetComponent<Image>();
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null)
+        {
+            player = playerObject.GetComponent<PlayerStats>();
+        }
+
+        if (transform.childCount > 0)
+        {
+            icon = transform.GetChild(0).GetComponent<Image>();
+        }
+
         unlockSystem = FindObjectOfType<UnlockSystem>();
     }
 
     public void Update()
     {
+        if (shownPoints == cureentPoints && shownDamage == damage && shownEffect == effectTime)
+        {
+            return;
+        }
+
+        shownPoints = cureentPoints;
+        shownDamage = damage;
+        shownEffect = effectTime;
+
         spell.damage = damage;
         spell.effectTime = effectTime;
         spell.manacost = manacost;

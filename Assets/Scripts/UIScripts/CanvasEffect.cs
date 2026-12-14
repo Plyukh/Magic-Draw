@@ -8,11 +8,13 @@ public class CanvasEffect : MonoBehaviour
     public float addY;
     private Vector2 startPosition;
     private RectTransform rectTransform;
+    private Text label;
     private bool size;
 
     private void Start()
     {
-        GetComponent<Text>().color += new Color32(0,0,0,255);
+        label = GetComponent<Text>();
+        label.color += new Color32(0,0,0,255);
 
         rectTransform = GetComponent<RectTransform>();
 
@@ -21,21 +23,22 @@ public class CanvasEffect : MonoBehaviour
 
     private void Update()
     {
-        if (GetComponent<Text>().fontSize >= 100)
+        int fontSize = label.fontSize;
+        if (fontSize >= 100)
         {
             size = true;
         }
         if (size)
         {
-            GetComponent<Text>().fontSize -= 1;
+            label.fontSize = fontSize - 1;
         }
         else
         {
-            GetComponent<Text>().fontSize += 1;
+            label.fontSize = fontSize + 1;
         }
 
         rectTransform.anchoredPosition += new Vector2(0, speed);
-        if(GetComponent<Text>().fontSize == 0)
+        if (label.fontSize == 0)
         {
             Destroy(gameObject);
         }
@@ -47,7 +50,12 @@ public class CanvasEffect : MonoBehaviour
     }
     public void TakeEffect(Vector2 Position, string Text)
     {
-        GetComponent<Text>().text = Text;
+        if (label == null)
+        {
+            label = GetComponent<Text>();
+        }
+
+        label.text = Text;
         startPosition = Position;
     }
 }

@@ -87,7 +87,7 @@ public class Casting : MonoBehaviour
         if (currentSeconds > 0)
         {
             currentSeconds += Time.deltaTime;
-            if (currentSeconds >= clearLinesSeconds)
+            if (currentSeconds >= clearLinesSeconds && !GetComponent<DrawDetector>().IsDrawing)
             {
                 gameObject.GetComponent<DrawDetector>().ClearLines();
                 transform.GetChild(0).GetComponent<UILineRenderer>().raycastTarget = true;

@@ -15,6 +15,18 @@ public class Enemy : Move
 
     private Pause pauseObject;
 
+    public static int ActiveCount { get; private set; }
+
+    void OnEnable()
+    {
+        ActiveCount++;
+    }
+
+    void OnDisable()
+    {
+        ActiveCount--;
+    }
+
     public bool Fly
     {
         get
@@ -165,9 +177,12 @@ public class Enemy : Move
         {
             if (transform.position.x < 0)
             {
-                tag = "LeftEnemy";
+                if (!CompareTag("LeftEnemy"))
+                {
+                    tag = "LeftEnemy";
+                }
             }
-            else if(transform.position.x > 0)
+            else if (transform.position.x > 0 && !CompareTag("RightEnemy"))
             {
                 tag = "RightEnemy";
             }
