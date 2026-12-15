@@ -2,8 +2,10 @@
 using UnityEngine.UI;
 using System.Collections;
 using System.Collections.Generic;
+#if UNITY_ANDROID
 using GooglePlayGames;
 using GooglePlayGames.BasicApi;
+#endif
 using UnityEngine.SocialPlatforms;
 
 public class UnlockSystem : MonoBehaviour
@@ -35,6 +37,7 @@ public class UnlockSystem : MonoBehaviour
 
     public void Initialize()
     {
+#if UNITY_ANDROID
         PlayGamesPlatform.Activate();
         Social.localUser.Authenticate((bool success) =>
         {
@@ -43,6 +46,7 @@ public class UnlockSystem : MonoBehaviour
                 CheckGoogleAchievements();
             }
         });
+#endif
     }
 
     public void CheckUnlock(Level Company)

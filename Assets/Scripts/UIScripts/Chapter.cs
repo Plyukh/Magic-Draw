@@ -1,9 +1,7 @@
-﻿using System.Collections.Generic;
-using UnityEngine;
-using UnityEngine.EventSystems;
+﻿using UnityEngine;
 using UnityEngine.UI;
 
-public class Chapter : MonoBehaviour, IPointerClickHandler
+public class Chapter : MonoBehaviour, ICanvasRaycastFilter
 {
     [SerializeField] private AudioSource audioSource;
 
@@ -24,8 +22,6 @@ public class Chapter : MonoBehaviour, IPointerClickHandler
     Button backdrop;
     bool closing;
     bool requireSkillPoint;
-    bool ignoreHeldPointer;
-    readonly List<RaycastResult> pointerHits = new List<RaycastResult>();
 
     public Button BookButton
     {
@@ -33,6 +29,28 @@ public class Chapter : MonoBehaviour, IPointerClickHandler
         {
             return bookButton;
         }
+    }
+
+    // Book1.png is 244px tall and stays transparent through y=96.
+    const float BookOpaqueHeight = (244f - 96f) / 244f;
+
+    public bool IsRaycastLocationValid(Vector2 screenPoint, Camera eventCamera)
+    {
+        RectTransform rect = (RectTransform)transform;
+        Vector2 local;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, screenPoint, eventCamera, out local))
+        {
+            return false;
+        }
+
+        Rect area = rect.rect;
+        if (area.height <= 0f)
+        {
+            return false;
+        }
+
+        float fromBottom = (local.y - area.yMin) / area.height;
+        return fromBottom <= BookOpaqueHeight;
     }
 
     public void AddChapter(GameObject ChapterObject, string Filter)
@@ -299,75 +317,30 @@ public class Chapter : MonoBehaviour, IPointerClickHandler
         }
     }
 
-    void Update()
-    {
-        if (!isActiveAndEnabled || closing || EventSystem.current == null)
-        {
-            return;
-        }
-
-        if (ignoreHeldPointer)
-        {
-            if (!Input.GetMouseButton(0))
-            {
-                ignoreHeldPointer = false;
-            }
-
-            return;
-        }
-
-        if (!Input.GetMouseButtonDown(0) || OverBookControl())
-        {
-            return;
-        }
-
-        CloseFromOutside();
-    }
-
-    bool OverBookControl()
-    {
-        PointerEventData pointer = new PointerEventData(EventSystem.current);
-        pointer.position = Input.mousePosition;
-        pointerHits.Clear();
-        EventSystem.current.RaycastAll(pointer, pointerHits);
-
-        for (int i = 0; i < pointerHits.Count; i++)
-        {
-            Button button = pointerHits[i].gameObject.GetComponentInParent<Button>();
-            if (button != null && button != backdrop && button.interactable)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    public void OnPointerClick(PointerEventData eventData)
-    {
-        CloseFromOutside();
-    }
-
     public void RequireSkillPoint()
     {
         requireSkillPoint = true;
-        ignoreHeldPointer = Input.GetMouseButton(0);
     }
 
     public void SkillPointSpent()
     {
         requireSkillPoint = false;
-        ignoreHeldPointer = false;
     }
 
     public void CloseFromOutside()
     {
-        if (!gameObject.activeInHierarchy || closing || ignoreHeldPointer || requireSkillPoint || SkillPointPending())
+        if (!gameObject.activeInHierarchy || closing || requireSkillPoint || SkillPointPending())
         {
             return;
         }
 
         Open_Close_Book();
+    }
+
+    bool SkillPointPending()
+    {
+        Icon icon = transform.GetChild(0).GetChild(0).GetChild(0).GetComponent<Icon>();
+        return icon != null && icon.IconInfo.AddPointButton.gameObject.activeInHierarchy;
     }
 
     public void Open_Close_Book()
@@ -408,14 +381,17 @@ public class Chapter : MonoBehaviour, IPointerClickHandler
         }
     }
 
-    bool SkillPointPending()
-    {
-        Icon icon = transform.GetChild(0).GetChild(0).GetChild(0).GetComponent<Icon>();
-        return icon != null && icon.IconInfo.AddPointButton.gameObject.activeInHierarchy;
-    }
-
     void ShowBackdrop()
     {
+        if (backdrop == null)
+        {
+            Transform existing = transform.parent.Find("BookBackdrop");
+            if (existing != null)
+            {
+                backdrop = existing.GetComponent<Button>();
+            }
+        }
+
         if (backdrop == null)
         {
             GameObject blocker = new GameObject("BookBackdrop", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
@@ -433,8 +409,10 @@ public class Chapter : MonoBehaviour, IPointerClickHandler
 
             backdrop = blocker.GetComponent<Button>();
             backdrop.transition = Selectable.Transition.None;
-            backdrop.onClick.AddListener(CloseFromOutside);
         }
+
+        backdrop.onClick.RemoveListener(CloseFromOutside);
+        backdrop.onClick.AddListener(CloseFromOutside);
 
         transform.parent.SetAsLastSibling();
         backdrop.transform.SetSiblingIndex(transform.GetSiblingIndex());
