@@ -139,7 +139,7 @@ public class GameOver : MonoBehaviour
         else
         {
             yield return new WaitForSeconds(3f);
-            player.Death();
+            player.Death(false);
 
             StopCoroutine(WinText());
         }

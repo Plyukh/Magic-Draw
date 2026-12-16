@@ -8,6 +8,7 @@ public class BigSpell : Spell
 
     private void Start()
     {
+        RegisterWithPause();
         if (findEnemy)
         {
             FindEnemy();
@@ -48,6 +49,11 @@ public class BigSpell : Spell
 
     private void OnTriggerStay2D(Collider2D collision)
     {
+        if (Pause)
+        {
+            return;
+        }
+
         if (collision.GetComponent<Enemy>())
         {
             if(collision.GetComponent<EnemyHealth>().Miss == false)

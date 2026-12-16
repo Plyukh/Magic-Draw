@@ -11,8 +11,7 @@ public class SummonSpell : Spell
     {
         currentHP = damage;
 
-        pauseObject = FindObjectOfType<Pause>();
-        pauseObject.spells.Add(this);
+        RegisterWithPause();
 
         if (direction == "Left")
         {

@@ -49,10 +49,23 @@ public class Spell : Move
         }
     }
 
+    protected void RegisterWithPause()
+    {
+        if (pauseObject != null)
+        {
+            return;
+        }
+
+        pauseObject = FindObjectOfType<Pause>();
+        if (pauseObject != null && !pauseObject.spells.Contains(this))
+        {
+            pauseObject.spells.Add(this);
+        }
+    }
+
     private void Start()
     {
-        pauseObject = FindObjectOfType<Pause>();
-        pauseObject.spells.Add(this);
+        RegisterWithPause();
 
         if (findEnemy)
         {

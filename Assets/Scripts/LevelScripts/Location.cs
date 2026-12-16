@@ -49,13 +49,16 @@ public class Location : MonoBehaviour
         pauseObject = FindObjectOfType<Pause>();
         pauseObject.location = this;
 
-        foreach (var item in pauseObject.spells)
+        Spell[] liveSpells = FindObjectsOfType<Spell>();
+        for (int i = 0; i < liveSpells.Length; i++)
         {
-            if(item != null)
+            if (liveSpells[i] != null)
             {
-                Destroy(item.gameObject);
+                Destroy(liveSpells[i].gameObject);
             }
         }
+
+        pauseObject.spells.Clear();
 
         spawners = new Spawner[transform.GetComponentsInChildren<Spawner>().Length];
 

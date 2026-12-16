@@ -4,6 +4,7 @@ public class ProtectiveSpell : Spell
 {
     private void Start()
     {
+        RegisterWithPause();
         if (findEnemy)
         {
             FindEnemy();

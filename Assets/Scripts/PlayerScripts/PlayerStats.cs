@@ -225,6 +225,11 @@ public class PlayerStats : Health
 
     public override void Death()
     {
+        Death(true);
+    }
+
+    public void Death(bool allowReincarnation)
+    {
         collider.isTrigger = false;
 
         StartCoroutine(pause.PauseDead(1.5f));
@@ -236,10 +241,10 @@ public class PlayerStats : Health
         audioSource.pitch = 1f;
         audioSource.Play();
 
-        AmuletItems amulet = FindObjectOfType<AmuletItems>();
-        if (amulet != null)
+        if (allowReincarnation)
         {
-            if (amulet.reincarnation)
+            AmuletItems amulet = FindObjectOfType<AmuletItems>();
+            if (amulet != null && amulet.reincarnation)
             {
                 amulet.Reincarnation();
                 return;

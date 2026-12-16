@@ -4,6 +4,7 @@ public class BoltSpell : Spell
 {
     private void Start()
     {
+        RegisterWithPause();
         BookItems book = FindObjectOfType<BookItems>();
 
         if(findEnemy)
