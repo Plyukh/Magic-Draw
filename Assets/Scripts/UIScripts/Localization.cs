@@ -124,10 +124,10 @@ public static class Localization
             case Language.Turkish: return "Tur";
             case Language.Ukrainian: return "Ukr";
             case Language.Vietnamese: return "Vi";
-            case Language.Japanese: return "日";
-            case Language.Korean: return "한";
-            case Language.ChineseSimplified: return "简";
-            case Language.ChineseTraditional: return "繁";
+            case Language.Japanese: return "Jpn";
+            case Language.Korean: return "Kor";
+            case Language.ChineseSimplified: return "Zh";
+            case Language.ChineseTraditional: return "Tw";
             default: return language.ToString();
         }
     }

@@ -48,6 +48,11 @@ public class Location : MonoBehaviour
 
         pauseObject = FindObjectOfType<Pause>();
         pauseObject.location = this;
+        YandexAds.SetSticky(false);
+        if (YandexAds.RunArmed)
+        {
+            YandexAds.SetGameplay(true);
+        }
 
         Spell[] liveSpells = FindObjectsOfType<Spell>();
         for (int i = 0; i < liveSpells.Length; i++)
@@ -66,6 +71,11 @@ public class Location : MonoBehaviour
         {
             spawners[i] = transform.GetComponentsInChildren<Spawner>()[i];
         }
+    }
+
+    private void OnDestroy()
+    {
+        YandexAds.SetSticky(true);
     }
 
     private void Update()

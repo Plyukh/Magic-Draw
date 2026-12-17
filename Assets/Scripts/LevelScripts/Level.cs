@@ -15,6 +15,7 @@ public class Level : MonoBehaviour
     public int stage;
 
     public bool select;
+    bool startingLevel;
 
     private UnlockSystem unlockSystem;
     private Language shownLanguage;
@@ -49,10 +50,25 @@ public class Level : MonoBehaviour
     public void BeginFromSave(CompanyManager manager)
     {
         companyManager = manager;
-        StartLevel();
+        BeginLevel();
     }
 
     public void StartLevel()
+    {
+        if (startingLevel)
+        {
+            return;
+        }
+
+        startingLevel = true;
+        YandexAds.ShowFullscreenThen(delegate
+        {
+            startingLevel = false;
+            BeginLevel();
+        });
+    }
+
+    void BeginLevel()
     {
         if (companyManager == null)
         {
@@ -84,6 +100,7 @@ public class Level : MonoBehaviour
             companyManager.currentReward = reward;
         }
 
+        YandexAds.ArmRun();
         Portal Portal = Instantiate(portal);
         Portal.location = locations[0];
 
@@ -106,6 +123,7 @@ public class Level : MonoBehaviour
             }
         }
 
+        YandexAds.ArmRun();
         Portal Portal = Instantiate(portal);
         Portal.location = locations[0];
     }

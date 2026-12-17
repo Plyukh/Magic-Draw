@@ -170,19 +170,31 @@ namespace GestureRecognizer {
 					};
 				}
 
-				RecognitionResult result = null;
-
-				//run in another thread
-
-				var thread = new System.Threading.Thread (()=>{
-					result = recognizer.Recognize (sizedNormalizedData, normalizeScale: !fixedArea);
-				});
-				thread.Start ();
-				while (thread.IsAlive) {
-					yield return null;
+				RecognitionResult result;
+#if UNITY_WEBGL
+				result = recognizer.Recognize (sizedNormalizedData, normalizeScale: !fixedArea);
+#else
+				result = null;
+				System.Threading.Thread thread = null;
+				try {
+					thread = new System.Threading.Thread (()=>{
+						result = recognizer.Recognize (sizedNormalizedData, normalizeScale: !fixedArea);
+					});
+					thread.Start ();
+				} catch (System.Exception) {
+					thread = null;
 				}
 
-				if (result.gesture != null && result.score.score >= scoreToAccept) {
+				if (thread == null) {
+					result = recognizer.Recognize (sizedNormalizedData, normalizeScale: !fixedArea);
+				} else {
+					while (thread.IsAlive) {
+						yield return null;
+					}
+				}
+#endif
+
+				if (result != null && result.gesture != null && result.score.score >= scoreToAccept) {
 					OnRecognize.Invoke (result);
 					if (clearNotRecognizedLines) {
 						data = sizedData;

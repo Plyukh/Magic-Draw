@@ -53,6 +53,8 @@ public class Pause : MonoBehaviour
 
             spells[i].Pause = pause;
         }
+
+        YandexAds.SetGameplay(!pause && YandexAds.RunArmed && location != null);
     }
 
     public IEnumerator PauseDead(float Seconds)

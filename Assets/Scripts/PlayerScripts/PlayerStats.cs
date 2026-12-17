@@ -253,6 +253,7 @@ public class PlayerStats : Health
 
         unlockSystem.UnlockAchivement(0);
 
+        YandexAds.MarkRunOver();
         gameOver.Game_Over();
     }
 

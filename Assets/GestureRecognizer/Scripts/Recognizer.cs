@@ -207,6 +207,11 @@ namespace GestureRecognizer
             var permutations = permutIndexes.Select(e => makePermutation(e, queryData)).ToList();
             var singlePermutation = permutations.GetRange(0, 1);
 
+#if UNITY_WEBGL
+            var direct = SearchThroughPatterns(0, patterns.Count - 1, queryData, normalizeScale, permutations, singlePermutation);
+            bestScore = direct.score;
+            bestGesture = direct.gesture;
+#else
             int n_threads = Mathf.Min(this.numberOfThreads, patterns.Count);
 
             var threads = new List<Thread>();
@@ -236,6 +241,7 @@ namespace GestureRecognizer
 
             for (int i = 0; i < threads.Count; i++)
                 threads[i].Join();
+#endif
 
 
             // for (int i = 0; i < patterns.Count; i++)

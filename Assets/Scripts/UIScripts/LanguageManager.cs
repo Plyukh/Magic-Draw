@@ -195,7 +195,6 @@ public class LanguageManager : MonoBehaviour
         label.horizontalOverflow = HorizontalWrapMode.Wrap;
         label.verticalOverflow = VerticalWrapMode.Truncate;
         label.raycastTarget = false;
-        LocalizationFont.Apply(label, language);
 
         menuButtons.Add(image);
         menuLanguages.Add(language);
